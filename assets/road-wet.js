@@ -28,16 +28,16 @@
 
   var CFG = {
     halfWidth: 5.4,      // road half width, metres (kerb line sits here)
-    inset: 1.35,         // how far inside the kerb line the streak sits
-    kerbStep: 7,         // metres between kerb streaks, per side
-    kerbLen: 11,         // streak length along the road
-    kerbWide: 2.6,
+    inset: 1.00,         // how far inside the kerb line the streak sits
+    kerbStep: 6,         // metres between kerb streaks, per side
+    kerbLen: 18,         // streak length along the road
+    kerbWide: 1.25,
     propMax: 34,         // streaks reserved for bright props
-    propLen: 9,
-    propWide: 1.1,
+    propLen: 15,
+    propWide: 1.15,
     propRange: 95,       // metres: props further than this get no streak
     peak: 0.50,          // alpha ceiling, under the bloom gate on purpose
-    kerbColour: [0.30, 0.92, 1.00]
+    kerbColour: [0.16, 0.95, 1.00]
   };
 
   var T = null, G = null, SCENE = null, CAM = null, S = null, ROAD = null;
@@ -60,9 +60,10 @@
     var r = rand(4242);
     var g = x.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0.00, 'rgba(255,255,255,1.00)');
-    g.addColorStop(0.10, 'rgba(255,255,255,0.92)');
-    g.addColorStop(0.38, 'rgba(255,255,255,0.55)');
-    g.addColorStop(0.70, 'rgba(255,255,255,0.22)');
+    g.addColorStop(0.22, 'rgba(255,255,255,0.97)');
+    g.addColorStop(0.46, 'rgba(255,255,255,0.88)');
+    g.addColorStop(0.68, 'rgba(255,255,255,0.62)');
+    g.addColorStop(0.86, 'rgba(255,255,255,0.26)');
     g.addColorStop(1.00, 'rgba(255,255,255,0.00)');
     x.fillStyle = g; x.fillRect(0, 0, W, H);
     // ripple: horizontal bands that only vary brightness, never break the streak
@@ -70,7 +71,7 @@
     var rip = x.createLinearGradient(0, 0, 0, H);
     for (var i = 0; i <= 40; i++) {
       var t = i / 40;
-      var k = 0.72 + 0.28 * Math.abs(Math.sin(t * 26 + r() * 0.6));
+      var k = 0.86 + 0.14 * Math.abs(Math.sin(t * 22 + r() * 0.6));
       rip.addColorStop(t, 'rgba(0,0,0,' + k.toFixed(3) + ')');
     }
     x.fillStyle = rip; x.fillRect(0, 0, W, H);
@@ -134,7 +135,7 @@
     sl.x = c.p.x + c.R.x * lat;
     sl.z = c.p.z + c.R.z * lat;
     sl.baseY = c.p.y;
-    sl.y = c.p.y + 0.02;
+    if (!sl.haveY) sl.y = c.p.y + 0.02;
     sl.fx = c.F.x; sl.fz = c.F.z;
     // local -Z is the bright end, so face it forward along the track: the streak runs
     // from the light back toward the camera
@@ -146,23 +147,31 @@
     writeSlot(slot);
   }
 
-  // sit the streak on the topmost visible ground under it, ignoring see-through layers
+  // sit the streak on the topmost visible ground under it, ignoring see-through layers.
+  // A long streak spans ground that is not one flat sheet, so it probes three points along
+  // its run and sits on the highest solid one.
+  var PROBE_T = [0.12, 0.5, 0.88];
   function probeSlot(i) {
     var sl = slots[i];
     if (!RC) return;
-    RC.set(V3.set(sl.x - sl.fx * sl.len * 0.5, sl.baseY + 4, sl.z - sl.fz * sl.len * 0.5), RCDIR);
-    var hits = RC.intersectObjects(SCENE.children, true);
-    for (var h = 0; h < hits.length; h++) {
-      var o = hits[h].object;
-      if (!o.visible || o === mesh || !o.material) continue;
-      if (o.material.transparent && o.material.opacity < 0.75) continue;   // haze, glows
-      var y = hits[h].point.y;
-      if (y > sl.baseY + 3 || y < sl.baseY - 3) continue;                   // roofs, undersides
-      sl.y = y + 0.03;
-      writeSlot(i);
-      sl.dirty = false;
-      return;
+    var best = -1e9;
+    for (var k = 0; k < PROBE_T.length; k++) {
+      var t = PROBE_T[k] * sl.len;
+      RC.set(V3.set(sl.x - sl.fx * t, sl.baseY + 4, sl.z - sl.fz * t), RCDIR);
+      var hits = RC.intersectObjects(SCENE.children, true);
+      for (var h = 0; h < hits.length; h++) {
+        var o = hits[h].object;
+        if (!o.visible || o === mesh || !o.material) continue;
+        if (o.material.transparent && o.material.opacity < 0.75) continue;   // haze, glows
+        var y = hits[h].point.y;
+        if (y > sl.baseY + 3 || y < sl.baseY - 3) continue;                   // roofs, undersides
+        if (y > best) best = y;
+        break;
+      }
     }
+    if (best > -1e8) { sl.y = best + 0.03; sl.haveY = true; }
+    else if (!sl.haveY) { sl.y = sl.baseY + 0.02; }
+    writeSlot(i);
     sl.dirty = false;
   }
 
@@ -188,7 +197,7 @@
       map: tex, transparent: true, opacity: CFG.peak, depthWrite: false,
       blending: T.NormalBlending, toneMapped: false, fog: true, side: T.DoubleSide
     });
-    var n = 64 + CFG.propMax;
+    var n = kerbCount() + CFG.propMax;
     mesh = new T.InstancedMesh(geo, mat, n);
     mesh.name = 'roadwet-streaks';
     mesh.frustumCulled = false;
@@ -196,23 +205,30 @@
     mesh.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3), 3);
     mesh.renderOrder = 1;
     root.add(mesh);
-    slots = []; for (var i = 0; i < n; i++) slots.push({ x: 0, z: 0, y: 0, baseY: 0, fx: 0, fz: 1, yaw: 0, len: 0, wide: 0, col: [1, 1, 1], k: 1, dirty: true });
+    slots = []; for (var i = 0; i < n; i++) slots.push({ x: 0, z: 0, y: 0, baseY: 0, fx: 0, fz: 1, yaw: 0, len: 0, wide: 0, col: [1, 1, 1], k: 1, dirty: true, haveY: false });
     RC = new T.Raycaster(); RCDIR = new T.Vector3(0, -1, 0);
     stats.draws = 1;
     built = true;
     return true;
   }
 
-  function kerbCount() { return 64; }
+  function kerbCount() { return 128; }   // 64 per side: a core streak and a wider halo each
 
   function placeKerbs() {
-    var per = kerbCount() / 2, i, side, s, slot = 0;
+    var per = kerbCount() / 4, i, side, s, slot = 0;   // per side, per pair (core + halo)
     for (var b = 0; b < 2; b++) {
       side = b === 0 ? -1 : 1;
       var lat = side * (CFG.halfWidth - CFG.inset);
       for (i = 0; i < per; i++) {
+        var jr = rand((side + 2) * 977 + i * 131);
         s = S.s - 26 + i * CFG.kerbStep;
-        place(slot++, s, lat, CFG.kerbLen, CFG.kerbWide, CFG.kerbColour, CFG.peak);
+        var ln = CFG.kerbLen * (0.82 + 0.36 * jr());
+        var wd = CFG.kerbWide * (0.88 + 0.24 * jr());
+        var jl = lat + (jr() - 0.5) * 1.4;
+        // core: narrow, bright, countable
+        place(slot++, s, jl, ln, wd, CFG.kerbColour, CFG.peak);
+        // halo: same smear spread wider and dimmer, so the core sits in a soft field
+        place(slot++, s, jl, ln * 1.18, wd * 2.7, CFG.kerbColour, CFG.peak * 0.42);
       }
     }
   }
