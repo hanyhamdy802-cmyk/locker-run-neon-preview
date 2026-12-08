@@ -238,7 +238,8 @@ mark('t_road');
 function LANE_PX(l) { return 128 + l * LANE / (HALF * 2) * 256; }
 const _rt = roadTex(); const roadMat = new THREE.MeshStandardMaterial({ map: _rt, emissiveMap: null, emissive: 0x000000, roughness: .98, metalness: 0, envMapIntensity: 0 }); /* art port 2026-12-08 (ART-PATCH-2026-12-08.md, item 1): the deck is matte black and unlit - no emissive, no specular, no env response. The wet look came from a specular wash that turned the asphalt into a teal sheet. */ /* main 01:07: .38 roughness lit the whole road with a specular wash from the sky light and turned the near-black asphalt grey - the wet look comes from the smears and the bloom, not from a shiny slab */ /* main 01:05 (owner: «الاضاءه والجوده مش احسن حاجه», then «انا عايز النعومه»): .92 roughness made the asphalt matte, so every light sat ON it as a flat patch. At .34 it answers the kerb bars, the coins and the sky with a soft specular smear - the wet look, no extra geometry. */ /* emissiveMap removed at 01:55: with the map on, the emissive multiplied the same near-black texture and never reached the road. The emissive is now flat, and ROAD_EMIS below is what actually sets it every theme change. */
 const deckMat = new THREE.MeshStandardMaterial({ color: 0x0b0e14, roughness: .7, metalness: .15, side: THREE.DoubleSide }); /* light deck: on near-black asphalt the old dark deck disappeared */
-const orangeMat = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x0ea5b7, emissiveIntensity: 2.0, roughness: .35 });
+const orangeMat = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x0ea5b7, emissiveIntensity: 1.15, roughness: .35 }); /* main 13:08: 2.0 sat far above the bloom gate, so every lamp head, tunnel lamp and kerb post clipped to pure white and the halos merged into one long white sheet. 1.15 keeps the lamp head the bright part without clipping. */
+const postMat = new THREE.MeshStandardMaterial({ color: 0xffcf8a, emissive: 0xffb060, emissiveIntensity: .18, roughness: .6 }); /* main 13:32: road-wet colours every streak from its emitter, so at .5 each kerb post threw a 15-20 m warm wedge down the road (measured 24,595 warm px at s=226, 523 with the module removed). .18 keeps the reflector readable and starves the streak. */ /* main 13:08: the reflector posts had the lamp head's cyan at the same peak, so a run every 15 m on both kerbs read as one continuous object. Warm and dim, and they stop merging. */
 const blueMat = new THREE.MeshStandardMaterial({ color: 0x4aa8ff, emissive: 0x2a7aff, emissiveIntensity: 2 });
 const steel = new THREE.MeshStandardMaterial({ color: 0x1b1a22, roughness: .5, metalness: .8 });
 const hazard = (() => {
@@ -284,10 +285,10 @@ const reflTex = (() => { const c = document.createElement('canvas'); c.width = 6
   const t = new THREE.CanvasTexture(c); return t; })();
 const reflMat = (hex, op) => new THREE.MeshBasicMaterial({ map: reflTex, color: hex, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false });
 const kerbReflMat = reflMat(0x3fe6ff, .85);
-const dashReflMat = reflMat(0x3fe6ff, .55);
+const dashReflMat = reflMat(0x2a7a8c, .22); /* main 13:10: the additive smear behind each dash is what made the paint read as a light source */
 /* 2026-12-08 (main 12:11, measured by the city agent): at 0.9 emissive the bloom composer clips anything that bright to white, and a road of additive dashes becomes a road of white bars. The dashes are painted BELOW the bloom threshold - #0f5f6b at full opacity, not additive - so the core never clips and the halo carries the glow. */
-const dashMat = new THREE.MeshBasicMaterial({ color: 0x0f5f6b, toneMapped: false, fog: false, side: THREE.DoubleSide }); /* painted below the bloom gate, never additive: a road of additive dashes is a road of white bars */
-const wetMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+const dashMat = new THREE.MeshBasicMaterial({ color: 0x1d3f46, toneMapped: false, fog: false, side: THREE.DoubleSide }); /* main 13:10: 0x0f5f6b read as a teal light bar, not lane paint */ /* painted below the bloom gate, never additive: a road of additive dashes is a road of white bars */
+const wetMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .45, color: 0x9a9a9a, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }); /* main 13:27: this additive sheen quad was the hard-edged cream panel on the road at s=227 - its peak clipped to white and the quad has no edge falloff. Half the peak and a grey tint keep it under the gate. */
 /* main 01:06 (the concept's wet road): long soft streaks over the whole asphalt, not just under the kerbs. One tiling texture,
    additive, tinted by the level's horizon colour, drawn over the road surface - the broad sheen the reference has, for one
    extra draw call per chunk and no extra geometry. */
@@ -537,7 +538,11 @@ function bake(grp, pg) { // static batching: all static meshes of a chunk merged
   for (const g of pg) poolPut(g); pg.length = 0; // per-element source geometries are recycled at once
   return out; }
 const puCache = {}; // power-up meshes share geometry and materials per kind (no allocation per spawn)
-function makePU(k) { let c = puCache[k]; if (!c) { const col = PowerUpColors[k]; c = puCache[k] = { mat: new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 1.6, transparent: true, opacity: .9 }), geo: { shield: new THREE.IcosahedronGeometry(.5, 1), magnet: new THREE.TorusGeometry(.38, .14, 10, 20), speed: new THREE.ConeGeometry(.4, .9, 4), boost: new THREE.OctahedronGeometry(.55) }[k], hgeo: new THREE.SphereGeometry(.85, 16, 12), hmat: new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .18, depthWrite: false }) }; c.geo.userData.shared = 1; c.hgeo.userData.shared = 1; } const g = new THREE.Group(); g.add(new THREE.Mesh(c.geo, c.mat)); g.add(new THREE.Mesh(c.hgeo, c.hmat)); return g; }
+function makePU(k) { let c = puCache[k]; if (!c) { const col = PowerUpColors[k]; c = puCache[k] = { mat: new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 1.6, transparent: true, opacity: .9 }), geo: { shield: new THREE.IcosahedronGeometry(.5, 1), magnet: (() => { const gg = new THREE.Group(); const arc = new THREE.TorusGeometry(.34, .13, 10, 22, Math.PI * 1.55); arc.rotateZ(Math.PI * .725); gg.add(new THREE.Mesh(arc)); for (const sd of [-1, 1]) { const tip = new THREE.Mesh(new THREE.BoxGeometry(.26, .16, .26)); tip.position.set(sd * .34, -.30, 0); gg.add(tip); } return gg; })(), speed: new THREE.ConeGeometry(.4, .9, 4), boost: new THREE.OctahedronGeometry(.55) }[k], hgeo: new THREE.SphereGeometry(.85, 16, 12), hmat: new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .18, depthWrite: false }) }; c.geo.userData.shared = 1; c.hgeo.userData.shared = 1;
+    /* main 13:19 (owner: a red loop floating beside the player, read as a lasso): the magnet was a full torus at emissive 1.6 with a 0.85 halo sphere, so it clipped to a glowing ring that said nothing about a magnet. It is a horseshoe now, under the bloom gate, and the halo is nearly gone. */
+    c.mat.emissiveIntensity = .5; c.hmat.opacity = 0; } /* main 13:21: every pickup sits under the bloom gate at .5, so none of them clips to white or throws a halo */ const g = new THREE.Group();
+  if (c.geo.isGroup) { const inner = new THREE.Group(); c.geo.traverse(o => { if (o.isMesh) { const m2 = new THREE.Mesh(o.geometry, c.mat); m2.position.copy(o.position); m2.rotation.copy(o.rotation); inner.add(m2); } }); g.add(inner); } else g.add(new THREE.Mesh(c.geo, c.mat));
+  /* main 13:21: the halo sphere is gone for every pickup - a translucent ball around a shape is what made the magnet read as a lasso, and the shield was a ball inside a ball. */ return g; }
 const rowPos = (s, x, up = 0) => { const f = sample(s); return { f, p: f.p.clone().addScaledVector(f.R, x).addScaledVector(f.U, up) }; };
 function orient(obj, f) { const m = new THREE.Matrix4().makeBasis(f.R, f.U, f.F.clone().negate()); obj.quaternion.setFromRotationMatrix(m); }
 
@@ -604,7 +609,7 @@ const propBox = (list, px, py, pz, sx, sy, sz, ry = 0, rz = 0) => { const g = ne
 function addLevelProps(grp, ci, i0, rng) {
   const lv = levelAt(i0 * DS);
   const spots = PROFILE === 'LOW' ? 4 : 7;
-  const wood = [], cloth = [], cream = [], dark = [], glow = [];
+  const wood = [], cloth = [], cream = [], dark = [], glow = [], post = [];
   /* roadside kit: small builders so every level can dress its own edge without new geometry code. Everything lands in the
      five palette buckets, and the whole chunk is still merged into two draw calls at the end. */
   const car = (c, f, sd, dx, body, ry) => { const bx = c.x + f.F.x * dx, bz = c.z + f.F.z * dx, y = c.y;
@@ -668,13 +673,14 @@ function addLevelProps(grp, ci, i0, rng) {
      frame. 15 m sits inside the 12-18 m the review asked for, and it costs two boxes per post in the merged prop mesh. */
   for (let m = 0; m < CHUNK * DS; m += 15) { const f = pts[i0 + Math.round(m / DS)]; if (!f || f.kind === 'loop') continue;
     for (const sd of [-1, 1]) { const px = f.p.x + f.R.x * sd * (HALF + .55), pz = f.p.z + f.R.z * sd * (HALF + .55);
-      propBox(dark, px, f.p.y + .5, pz, .09, 1.0, .09); propBox(glow, px, f.p.y + .96, pz, .17, .12, .17); } }
+      propBox(dark, px, f.p.y + .5, pz, .09, 1.0, .09); propBox(post, px, f.p.y + .96, pz, .17, .12, .17); } }
   /* one merged mesh for every flat-coloured prop in the chunk (vertex colours keep the palette) plus one for the glowing
      lamp heads: 2 draw calls per dressed chunk instead of 5 */
   const tint = (g, col) => { const n = g.attributes.position.count, a = new Float32Array(n * 3), c = new THREE.Color(col); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
   const body = [...wood.map(g => tint(g, 0x7a4a2a)), ...cloth.map(g => tint(g, 0xb4400e)), ...cream.map(g => tint(g, 0xe8e2d6)), ...dark.map(g => tint(g, 0x1b1a22))];
   if (body.length) { const m = new THREE.Mesh(mergeGeometries(body), propMat); grp.add(m); body.forEach(g => g.dispose()); }
   if (glow.length) { const m = new THREE.Mesh(mergeGeometries(glow), orangeMat); grp.add(m); glow.forEach(g => g.dispose()); }
+  if (post.length) { const m = new THREE.Mesh(mergeGeometries(post), postMat); grp.add(m); post.forEach(g => g.dispose()); }
 }
 /* six obstacle silhouettes (heights from the spec: sign 1.35, pillar 1.45, block 1.30, crate 1.15, cone 1.02, barrel 1.00). Shared geometry and materials, no per-instance allocation of either. */
 const OB = (() => { const mk = (c, e = .42) => new THREE.MeshStandardMaterial({ color: c, roughness: .55, metalness: .2, emissive: c, emissiveIntensity: e }); /* obstacles are backlit by the sunset, so their camera-facing side is in shade: emissive keeps the colour readable */
@@ -682,15 +688,15 @@ const OB = (() => { const mk = (c, e = .42) => new THREE.MeshStandardMaterial({ 
   for (const k in g) g[k].userData.shared = 1;
   const m = { yellow: mk(0x9fe8ff), red: mk(0xff3a2a), blue: mk(0x2a8fff), wood: mk(0xb4793a, .12), concrete: mk(0x8d8f98, .1), orange: mk(0xff7a1f), steel: mk(0x4a4f5c, .05), white: mk(0xf2f2f2, .3), green: mk(0x1f8a4c, .2), hz: new THREE.MeshStandardMaterial({ map: hazard, color: 0x9fe8ff, roughness: .5, metalness: .2, emissive: 0x2a8fff, emissiveIntensity: .35 }), refl: new THREE.MeshBasicMaterial({ color: 0xfff2c8 }), lamp: new THREE.MeshBasicMaterial({ color: 0xff2a2a }),
     /* neon car parts (Hany 21:14, repeated to main: obstacles must be real cars with an outline, tyres and lights) */
-    carBody: new THREE.MeshStandardMaterial({ color: 0x141821, roughness: .35, metalness: .55 }),
-    glass: new THREE.MeshStandardMaterial({ color: 0x0a1018, roughness: .12, metalness: .8 }),
+    carBody: new THREE.MeshStandardMaterial({ color: 0x090c12, roughness: .58, metalness: .25 }), /* main 13:00: .55 metal at .35 roughness under the level's hemi light turned the body pale mint, so the car had no dark core for the outline to sit against */
+    glass: new THREE.MeshBasicMaterial({ color: 0x070a10 }), /* main 13:06: a standard material at roughness .3 gave the side window a broad white specular that read as a pale panel; flat dark glass keeps the cabin dark and lets the tube outline do the work */
     tyre: new THREE.MeshStandardMaterial({ color: 0x0a0b0e, roughness: .85, metalness: .1 }),
-    rim: new THREE.MeshBasicMaterial({ color: 0x9fe8ff }),
-    neonC: (() => { const mm = new THREE.MeshBasicMaterial(); mm.color.setRGB(.02, .72, .95); return mm; })(),
-    neonV: (() => { const mm = new THREE.MeshBasicMaterial(); mm.color.setRGB(.42, .17, .95); return mm; })(),
-    tail: (() => { const mm = new THREE.MeshBasicMaterial(); mm.color.setRGB(.95, .05, .03); return mm; })(),
-    neonR: (() => { const mm = new THREE.MeshBasicMaterial(); mm.color.setRGB(.98, .12, .07); return mm; })(), /* main 02:26: the red twin of every car - red is the only lethal variant */
-    carPool: new THREE.MeshBasicMaterial({ map: redPoolTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .55 }) };
+    rim: new THREE.MeshBasicMaterial({ color: 0x6fb8cf, toneMapped: false }),
+    neonC: (() => { const mm = new THREE.MeshBasicMaterial({ toneMapped: false }); mm.color.setRGB(.02, .52, .70); return mm; })(), /* main 13:00: off the tone map, so the tube stays the cyan it is set to instead of being pulled to white */
+    neonV: (() => { const mm = new THREE.MeshBasicMaterial({ toneMapped: false }); mm.color.setRGB(.42, .17, .70); return mm; })(), /* main 13:33 (car agent found it): the violet tube had blue at .95, above the .78 bloom gate, so it clipped and its halo filled the body - the same defect the other tubes had. */
+    tail: (() => { const mm = new THREE.MeshBasicMaterial({ toneMapped: false }); mm.color.setRGB(.78, .05, .03); return mm; })(), /* main 13:00: the tone map was turning the rear bars salmon; off it they are red */ /* main 12:59: the rear bars sit at the top of the range so they still read red after the tone map */
+    neonR: (() => { const mm = new THREE.MeshBasicMaterial({ toneMapped: false }); mm.color.setRGB(.70, .07, .045); return mm; })(), /* main 02:26: the red twin of every car - red is the only lethal variant */ /* main 12:59: 80% with the cyan, so the lethal outline keeps its rank */
+    carPool: new THREE.MeshBasicMaterial({ map: redPoolTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .8 }) }; /* main 12:59: .55 was a faint wash on the deck, .8 is a smear under the tail lights */
   for (const k in m) m[k].userData.shared = 1;
   const part = (geo, mat, sx, sy, sz, x, y, z) => { const o = new THREE.Mesh(geo, mat); o.scale.set(sx, sy, sz); o.position.set(x, y, z); return o; };
   /* one car builder (Hany 21:14, repeated: the obstacles are cars). Every obstacle type is a variation of it: a dark body,
@@ -724,17 +730,17 @@ const OB = (() => { const mk = (c, e = .42) => new THREE.MeshStandardMaterial({ 
         G.add(part(g.panel, m.carBody, 1.9, .56, 3.1, 0, .52, 0));
         G.add(part(g.panel, m.carBody, 1.6, .44, 1.55, 0, .98, -.2));
         G.add(part(g.panel, m.glass, 1.62, .30, 1.5, 0, 1.02, -.2));
-        G.add(part(g.panel, m.neonC, 1.94, .05, 3.12, 0, .80, 0));
-        G.add(part(g.panel, m.neonC, .05, .34, 3.12, -.95, .56, 0));
-        G.add(part(g.panel, m.neonC, .05, .34, 3.12, .95, .56, 0));
-        G.add(part(g.panel, m.neonC, 1.94, .05, .06, 0, .30, -1.56));
+        G.add(part(g.panel, m.neonC, 1.94, .035, 3.12, 0, .80, 0));
+        G.add(part(g.panel, m.neonC, .035, .34, 3.12, -.95, .56, 0));
+        G.add(part(g.panel, m.neonC, .035, .34, 3.12, .95, .56, 0));
+        G.add(part(g.panel, m.neonC, 1.94, .035, .06, 0, .30, -1.56));
         /* main 00:24: the roof was this flat violet panel (1.6 x 1.5 slab) - it read as a painted roof, not neon. Two thin tubes
            along the cabin roof edges, the same section as the flank tubes, read as light instead. */
-        G.add(part(g.panel, m.neonC, .05, .05, 1.5, -.80, 1.20, -.2));
-        G.add(part(g.panel, m.neonC, .05, .05, 1.5, .80, 1.20, -.2));
-        G.add(part(g.panel, m.tail, .44, .17, .07, -.62, .64, 1.56));
-        G.add(part(g.panel, m.tail, .44, .17, .07, .62, .64, 1.56));
-        G.add(part(g.panel, m.neonC, 1.5, .05, .07, 0, .36, 1.56));
+        G.add(part(g.panel, m.neonC, .035, .035, 1.5, -.80, 1.20, -.2));
+        G.add(part(g.panel, m.neonC, .035, .035, 1.5, .80, 1.20, -.2));
+        G.add(part(g.panel, m.tail, .52, .20, .07, -.60, .64, 1.56)); /* main 12:59: bigger rear panels - two hot bars, not two chips */
+        G.add(part(g.panel, m.tail, .52, .20, .07, .60, .64, 1.56));
+        G.add(part(g.panel, m.neonC, 1.5, .035, .07, 0, .36, 1.56));
         for (const wx of [-.94, .94]) for (const wz of [-1.02, 1.02]) { const w = new THREE.Mesh(g.wheel, m.tyre); w.position.set(wx, .34, wz); G.add(w);
           const cap = new THREE.Mesh(g.panel, m.rim); cap.scale.set(.06, .2, .2); cap.position.set(wx > 0 ? wx + .12 : wx - .12, .34, wz); G.add(cap); }
         { const pool = new THREE.Mesh(g.carPool, m.carPool); pool.position.set(0, .04, 2.5); G.add(pool); }
@@ -1389,7 +1395,7 @@ const board = (() => { /* main 01:24: her board (src/rider/board.js, the same fi
   G.position.y = BDECK.WHEEL_DROP;   /* avatar-local: the deck top (board local y=0) lands at 0.105*RIDER_SCALE in world */
   avatar.add(G); return G; })();
 body.visible = false; /* the fallback rider is never shown in play: the real model gates the start */
-const rimLight = new THREE.PointLight(0xff2a1a, 6, 5.5, 2); rimLight.position.set(-.35, 2.15, -1.25); rimLight.layers.set(1); player.add(rimLight);
+const rimLight = new THREE.PointLight(0xff2a1a, 2.2, 4.2, 2); /* main 13:15: at 6 the red rim light painted a contour the whole way round a near-black body, which is the wireframe main is seeing; 2.2 keeps the edge that separates him from the asphalt */ rimLight.position.set(-.35, 2.15, -1.25); rimLight.layers.set(1); player.add(rimLight);
 /* main 00:05: a narrow warm key from behind and above, so the silhouette edge is lit on EVERY level and the rider separates from
    whatever is behind him. Layer 1 keeps it off the road and the city, so it cannot brighten the asphalt or wash the level out. */
 const rimKey = new THREE.SpotLight(0xff2a1a, 0, 4.5, .55, .5, 1.6); rimKey.position.set(.5, 2.35, -1.45); rimKey.target.position.set(0, .95, .2); rimKey.layers.set(1); player.add(rimKey); player.add(rimKey.target); /* the rim light sat in FRONT of the rider (z +1.0), which flattened him into a dark blob. Behind and above, it lights the shoulder and helmet edge that faces away from the camera, so the silhouette separates from the asphalt (main 4:16) */
@@ -1551,14 +1557,14 @@ function onRiderModel(gltf) {
     const rimMat = new THREE.MeshStandardMaterial({ color: 0x030305, roughness: .92, metalness: 0.0, emissive: 0x000000 });
     rimMat.onBeforeCompile = (sh) => {
       sh.uniforms.uRimCol = { value: new THREE.Color(0xff2a1a) };
-      sh.uniforms.uRimPow = { value: 3.9 };
-      sh.uniforms.uRimGain = { value: 0.95 };
+      sh.uniforms.uRimPow = { value: 4.6 }; /* main 13:12: 3.9 was a wide symmetric fresnel - on a near-black body that traces the whole silhouette, which is the wireframe main is seeing */
+      sh.uniforms.uRimGain = { value: 0.42 };
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vRimN;')
         .replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\n  vRimN = normalize(transformedNormal);');
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vRimN;\nuniform vec3 uRimCol;\nuniform float uRimPow;\nuniform float uRimGain;')
-        .replace('vec3 totalEmissiveRadiance = emissive;', 'float rimD = clamp(dot(normalize(vRimN), normalize(vViewPosition)), 0.0, 1.0);\n  vec3 totalEmissiveRadiance = emissive + uRimCol * pow(1.0 - rimD, uRimPow) * uRimGain;');
+        .replace('vec3 totalEmissiveRadiance = emissive;', 'float rimD = clamp(dot(normalize(vRimN), normalize(vViewPosition)), 0.0, 1.0);\n  float side = clamp(dot(normalize(vRimN), normalize(vec3(-0.80, 0.30, 0.45))), 0.0, 1.0);\n  vec3 totalEmissiveRadiance = emissive + uRimCol * pow(1.0 - rimD, uRimPow) * uRimGain * (0.05 + 0.95 * side * side * side); /* main 13:12: the rim is weighted to the side the key light comes from, so it is a rim on one edge, not a contour round the whole figure */');
     };
     let nMats = 0;
     m.traverse(o => { if (o.isMesh) { o.material = rimMat; nMats++; } });
@@ -1801,7 +1807,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) setPa
 // themes
 const tgt = { fog: new THREE.Color(), hor: new THREE.Vector3(), mid: new THREE.Vector3(), hs: new THREE.Color(), hg: new THREE.Color() }; const _sheenC = new THREE.Color();
 let rimBase = 0xff3b30;
-function applyTheme(l, snap) { const T = THEME[l]; { const m = T.mid, lum = .2126 * m[0] + .7152 * m[1] + .0722 * m[2]; rimBase = (lum > .3 ? 0x0a0810 : 0xff3b30); rimMat.color.setHex(rimBase); } if (window.__outline) { const dark = l >= 4; window.__outline.pass.uniforms.uCore.value = dark ? 1.15 : .95; window.__outline.pass.uniforms.uHalo.value = dark ? .90 : .62; } /* 03:00 (L5 player contrast): L5 and L6 are the levels where the background drops under the rim, so the outline gets a higher core and a stronger halo there. Per-level, set from the theme, so the floor travels with the level instead of being one global value */ /* outline tone follows the level's road brightness so the silhouette always separates (feel-numbers item 13) */
+function applyTheme(l, snap) { const T = THEME[l]; { const m = T.mid, lum = .2126 * m[0] + .7152 * m[1] + .0722 * m[2]; rimBase = (lum > .3 ? 0x0a0810 : 0xff3b30); rimMat.color.setHex(rimBase); } if (window.__outline) { const dark = l >= 4; window.__outline.pass.uniforms.uCore.value = dark ? .34 : .16; window.__outline.pass.uniforms.uHalo.value = dark ? .42 : .26; /* main 13:17: applyTheme rewrote these on every level start, so the earlier 0.14/0.30 never reached the screen - the runtime read 0.95/0.62. These are the real values now. */ } /* 03:00 (L5 player contrast): L5 and L6 are the levels where the background drops under the rim, so the outline gets a higher core and a stronger halo there. Per-level, set from the theme, so the floor travels with the level instead of being one global value */ /* outline tone follows the level's road brightness so the silhouette always separates (feel-numbers item 13) */
   /* the fog is the sky's horizon colour, not a separate dark tint: anything far away dissolves into the sky instead of
      ending in a hard black band at the horizon (the band was the sky's below-horizon colour showing through). */
   { /* night fog (02:2x): the old expression added +0.35/+0.252/+0.157 before the 1.35 gain, which is why the runtime fog was #ffdba0 - brighter than the road - and why the distance read as cream instead of night. The fog now follows the level's horizon colour and is clamped to the road's own brightness, so nothing far away is ever lighter than the asphalt. */
@@ -2143,7 +2149,7 @@ function blurMask() {
   renderer.setRenderTarget(haloRT2); renderer.render(quadScene, quadCam);
 }
 const outlinePass = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, tMask: { value: maskRT.texture }, tHalo: { value: haloRT2.texture }, uCol: { value: new THREE.Color(0xff2a1a) }, uCore: { value: 0.95 }, uHalo: { value: 0.62 }, uHaloStep: { value: new THREE.Vector2(8 / 292, 8 / 633) }, uOn: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, tMask: { value: maskRT.texture }, tHalo: { value: haloRT2.texture }, uCol: { value: new THREE.Color(0xff2a1a) }, uCore: { value: 0.14 }, uHalo: { value: 0.30 } /* main 13:10: 0.95 core traced a wireframe of the man head to boots in every frame; the core is now nearly off and only a faint halo is left */, uHaloStep: { value: new THREE.Vector2(8 / 292, 8 / 633) }, uOn: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: [
     'uniform sampler2D tDiffuse; uniform sampler2D tMask; uniform sampler2D tHalo; uniform vec3 uCol;',

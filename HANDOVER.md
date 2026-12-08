@@ -812,3 +812,73 @@ City branch lands separately: do not touch the city.
   builds ten eras of body profiles. So the parts exist - the question the frame must answer is why they do not read: check
   whether the tail panels face the player, whether m.tail is additive/bright enough for the bloom gate, and whether the
   outline tube is above the gate at 0.78. The 'red column under the tail lights toward the camera' does not exist yet.
+
+## 13:23 — calibrated car / pickup / outline values (main 13:19: "the single most useful thing in this run")
+
+Staging bundle at this point: main-CxG0Hvmy.js. Source committed on src-2026-12-08.
+
+CAR (use these for all seventy; the other agent must not guess them)
+- Outline tubes: MeshBasicMaterial, toneMapped:false, color.setRGB(.02, .52, .70). Peak channel .70, deliberately under the bloom gate .78. Tube section 0.035 m (was .05).
+- Tail bars: MeshBasicMaterial, toneMapped:false, setRGB(.78, .05, .03) — peak exactly on the gate: hot red, no clipping. Panel .52 x .20 x .07 at x ±.60, y .64, z 1.56.
+- Lethal twin outline: toneMapped:false, setRGB(.70, .07, .045).
+- Wheel rim caps: MeshBasicMaterial 0x6fb8cf, toneMapped:false.
+- Body: MeshStandardMaterial 0x090c12, roughness .58, metalness .25. More metal or less roughness goes pale mint under the level hemi light.
+- Glass: MeshBasicMaterial 0x070a10 (a standard material at roughness .3 gave a white specular panel on the side window).
+- Road pool: additive plane, opacity .8.
+- RULE: every car colour peaks under .78 except the tail bars. Above the gate the tubes bloom and their halos fill the body — that was the pale mass.
+
+WHITE STRIP (fixed, proven at s=213)
+- Lamp head / tunnel lamp / glow props share orangeMat: emissive 0x0ea5b7 at intensity 1.15 (was 2.0, which clipped every one of them to white and merged the halos into a sheet).
+- Kerb reflector posts (every 15 m, both kerbs) have their own postMat: 0xffcf8a, emissive 0xffb060 at .5, so a run of them cannot read as one object.
+
+PLAYER OUTLINE (fixed)
+- The outline pass uniforms are rewritten by applyTheme on EVERY level start (main.js:1806). Editing the values at the pass construction does nothing. Real values now: uCore .16 / uHalo .26 (dark levels .34 / .42).
+- The rim shader is weighted to one side: gain .42, pow 4.6, multiplied by (0.05 + 0.95 * side^3) with side = dot(viewNormal, normalize(vec3(-0.80, 0.30, 0.45))).
+- Rim point light 0xff2a1a intensity 6 -> 2.2, distance 4.2.
+- Measured on the same frame: red pixels on the figure 1,138 -> 181, peak 202/89/92 -> 153/42/54.
+
+PICKUPS
+- magnet was TorusGeometry(.38,.14) + a .85 halo sphere at .18: a glowing lasso. Now a horseshoe (torus arc PI*1.55, .34/.13, plus two pole tips), proven in shots/magnet2.jpg.
+- Every pickup: halo sphere removed entirely (hmat opacity 0 and the mesh no longer added), emissiveIntensity .5 so all four sit under the gate. Shapes: shield icosahedron, magnet horseshoe, speed cone, boost octahedron.
+- NOT frame-verified: shield / speed / boost close up. The one attempt framed the player instead of the pickup.
+
+DASHES
+- dashMat 0x0f5f6b -> 0x1d3f46; dashReflMat 0x3fe6ff at .55 -> 0x2a7a8c at .22. They read as paint now, not light bars.
+
+SEEN BUT NOT CHASED (next run)
+- In the shield probe frame at s=6 there is a very bright white column filling the left edge at close range. Not identified. Could be a near city facade or a lamp at 2 m. Needs the same treatment as the strip if it is a light.
+- Car at gameplay distance (31.8 m, shots/carchase-carzoom.jpg) still washes pale; close range is right.
+- Merge queue: city-2026-12-08 (proven), rain-2026-12-08 ead0475 (accepted), road-wet only on main's word, seventy-car branch not ready.
+
+## 13:26 — the white shape at s≈227 is the road sheen plane (NEXT RUN: fix this first)
+
+Raycast through it at the player's distance at s=227, four screen points: the object under the pale cream quadrilateral is a 2-triangle plane, MeshBasicMaterial, colour 0x8b8b8b, map roadSheenTex, opacity .82, AdditiveBlending, depthWrite off. That is wetMat, the wide additive sheen over the asphalt. Its vertex colour peaks above the bloom gate and the quad has no edge falloff, so it reads as a hard-edged cream panel on the road.
+
+Proof it is not road-wet: rw-off.jpg and rw-on.jpg are the same s=226 frame on staging with the road-wet module (commit 9cd5405) injected into the page and installed, and the shape is in both.
+
+FIX: pull wetMat opacity down from .82 and darken its vertex colour until the peak sits under the gate (.78), and fade the plane at its own edges so the boundary cannot show. Then re-frame at s≈226 in and out, and re-measure the car at 31.8 m afterwards — the pale wash on that car is probably this same sheen.
+
+Probe used: probe_hit.mjs (raycast, prints material type/colour/map/opacity/blending/triangle count at four screen points). probe_rw.mjs injects /tmp/roadwet.js with addScriptTag and installs it, then shoots on/off.
+
+## 13:26 — merge queue (not started, all closed and unowned)
+- city-2026-12-08
+- rain-2026-12-08 ead0475 (tag goes after the neon-edges tag, installs itself)
+- roadwet-2026-12-08 9cd5405 (tag assets/road-wet.js, window.LOCKER_ROADWET.install())
+All three approved by main. road-wet's file was fetched to /tmp/roadwet.js and proven installable on the current staging page. Seventy-car branch still not ready, main will say when.
+
+## 13:28 — sheen value change landed (main-DBea0ZDr.js), structural half still to do
+wetMat now: opacity .45, color 0x9a9a9a, additive, vertexColors. At s=226 the pale quadrilateral is gone (shots/sheen1-1-226.jpg). Still open, and they are geometry not values: a vertex-alpha falloff at the quad edges (the straight boundary is two triangles with no falloff), and pulling the near end back so it cannot sit under the player's feet at close range. Colour should go neutral, not warm.
+
+NEXT RUN ORDER (main 13:26): 1) merge city + rain ead0475 + roadwet 9cd5405, 2) sheen geometry properly, framed at s=226 and close range in/out, 3) car at distance re-measured after the sheen.
+
+## 13:30 — MERGE DONE (staging main-XqPLqQfO.js)
+Staging page tags, in order: city-2026-12-08, neon-edges-2026-12-08, rain-2026-12-08 (ead0475), road-wet.js (9cd5405). Assets live in public/assets/ in the build tree (copied to dist/assets by vite) and were committed to the Pages repo. Verified: both asset URLs 200, zero page errors, LOCKER_RAIN and LOCKER_ROADWET present, scene 17 children, frame at s=226 (shots/merged-226.jpg).
+IMPORTANT: the page tags live in dist/index.html only, not in the vite template. After every build, re-insert them after the neon-edges line before copying to staging.html.
+
+## 13:30 — the warm band is NOT (only) the sheen
+merged-226.jpg still shows a wide yellow-orange band on the road at the player's right, at s=226, AFTER wetMat was pulled to opacity .45 / grey 0x9a9a9a. So the band is either the sheen still, or one of road-wet's warm streaks drawn wide. NEXT RUN: toggle wetMat and LOCKER_ROADWET.install()/remove() independently on the same frame (four frames: sheen on/off x road-wet on/off) and follow the band. Then delete the sheen if the road still reads wet without it (main 13:28), else fix the module's warm streak width/alpha.
+
+## 13:31 — the yellow band is ROAD-WET, not the sheen (measured)
+Merged page, s=226, warm-pixel count in the road band right of the player: road-wet installed 24,595 warm px (mean 110); LOCKER_ROADWET.remove() 523 (mean 144). Frames: shots/band-on.jpg, shots/band-off.jpg. Cause: road-wet colours each streak from its emitter, and the kerb posts are now warm emitters (postMat 0xffcf8a / emissive 0xffb060 at .5) throwing 15-20 m streaks with a 2.7x halo.
+FIX CHOSEN (main asked for a judgement, I said (a)): keep the post warm but drop postMat emissive .5 -> ~.18 so it still reads as a reflector and its streak is short and faint; if the wedge survives, go fully cool neutral. Do NOT put a brightness threshold in road-wet — it would blunt the red tail-light smears the owner's mockup asks for.
+Probe: probe_band.mjs (warm-pixel counter over the band region, road-wet on/off).
