@@ -73,7 +73,7 @@ function setState(k) {
 }
 setState('ride');
 
-new GLTFLoader().load('./models/player.glb', gltf => {
+const onGltf = gltf => {
   model = gltf.scene;
   const b0 = new THREE.Box3().setFromObject(model); const h0 = b0.max.y - b0.min.y;
   model.scale.setScalar(1.62 / h0); model.rotation.y = Math.PI * 1.5; model.updateMatrixWorld(true);
@@ -105,12 +105,35 @@ new GLTFLoader().load('./models/player.glb', gltf => {
   /* clips */
   mixer = new THREE.AnimationMixer(model);
   const clip = n => gltf.animations.find(a => a.name === n);
-  const mk = (n, ts = 1) => { const c = clip(n); if (!c) return null; c.tracks = c.tracks.filter(t => !/\.position$/.test(t.name)); const a = mixer.clipAction(c); a.timeScale = ts; return a; };
+  const first = re => gltf.animations.find(a => re.test(a.name)) || gltf.animations[0];
+  const mk = (n, ts = 1) => { const c = clip(n) || (/skate/i.test(n) ? first(/run|sprint|walk/i) : null); if (!c) return null; c.tracks = c.tracks.filter(t => !/\.position$/.test(t.name)); const a = mixer.clipAction(c); a.timeScale = ts; return a; };
   acts = { skate: mk('SkateIdle'), push: mk('SkateKickPush'), jump: mk('Jump'), idle: mk('Idle') };
   for (const k in acts) if (acts[k]) acts[k].setEffectiveWeight(0);
   setState('ride');
   window.__pv = { ready: true, clips: gltf.animations.map(a => a.name), bones: Object.keys(bones).filter(k => bones[k]), setState, setYaw: v => { yaw = v; auto = false; } };
-}, undefined, e => { hud.textContent = 'خطأ في تحميل الموديل: ' + (e && e.message || e); window.__pv = { ready: false, err: String(e) }; });
+};
+const onErr = e => { hud.textContent = '\u062e\u0637\u0623 \u0641\u064a \u062a\u062d\u0645\u064a\u0644 \u0627\u0644\u0645\u0648\u062f\u064a\u0644: ' + (e && e.message || e); window.__pv = { ready: false, err: String(e) }; };
+/* part-stitched model: ?parts=<folder under ./models/> fetches manifest.json, concatenates the
+   parts, checks the assembled bytes and their SHA-256 against the manifest, and only then parses.
+   Used for models too large for the browser's file upload (see HANDOVER.md). */
+const PARTS = new URLSearchParams(location.search).get('parts');
+const gl = new GLTFLoader();
+async function assemble(prefix) {
+  const man = await (await fetch('./models/' + prefix + '/manifest.json', { cache: 'no-store' })).json();
+  const bufs = [];
+  for (const name of man.parts) bufs.push(await (await fetch('./models/' + prefix + '/' + name, { cache: 'no-store' })).arrayBuffer());
+  const total = bufs.reduce((n, b) => n + b.byteLength, 0);
+  if (total !== man.bytes) throw new Error('assembled ' + total + ' bytes, manifest says ' + man.bytes);
+  const out = new Uint8Array(total); let o = 0;
+  for (const b of bufs) { out.set(new Uint8Array(b), o); o += b.byteLength; }
+  const dig = await crypto.subtle.digest('SHA-256', out);
+  const hex = [...new Uint8Array(dig)].map(x => x.toString(16).padStart(2, '0')).join('');
+  window.__pvStitch = { bytes: total, sha256: hex, parts: bufs.length, match: hex === man.sha256 };
+  if (hex !== man.sha256) throw new Error('sha256 ' + hex + ' != manifest ' + man.sha256);
+  return out.buffer;
+}
+if (PARTS) assemble(PARTS).then(buf => gl.parse(buf, './models/', onGltf, onErr)).catch(e => { hud.textContent = '\u0641\u0634\u0644 \u062a\u062c\u0645\u064a\u0639 \u0627\u0644\u0623\u062c\u0632\u0627\u0621: ' + e.message; window.__pv = { ready: false, err: String(e && e.message || e) }; });
+else gl.load('./models/player.glb', onGltf, undefined, onErr);
 
 /* orbit */
 let yaw = 3.64, pitch = .16, dist = 3.5, drag = false, px = 0, py = 0, auto = true, lastT = performance.now();
