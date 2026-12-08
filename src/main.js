@@ -1487,9 +1487,34 @@ let riderStarted = false;
 function loadRider() { if (riderStarted) return riderPromise; riderStarted = true;
   /* main 01:15: man.glb only. The mixamorig retarget and James_rig_20k.glb are gone from the build; the rider's pose
      comes from the procedural rig in src/rider (the same rig the approved poses page uses). */
-  new GLTFLoader().load(PLAYER_MODEL, gltf => { try { onStockRider(gltf); riderReady = true; riderPct = 1; $('bootBar') && ($('bootBar').style.width = '100%'); window.__riderStart(); } catch (e) { riderFail = e; window.__avatar = { ready: false, err: String(e && e.stack || e) }; window.__riderStart(); } },
-    ev => { const tot = ev.lengthComputable && ev.total ? ev.total : MODEL_BYTES; riderPct = Math.min(1, ev.loaded / tot); const bb = $('bootBar'); if (bb) { bb.style.width = (riderPct * 100).toFixed(0) + '%'; $('bootPct').textContent = (riderPct * 100).toFixed(0) + '%'; } const bt = $('bootTxt'); if (bt) bt.textContent = tt('loading') + ' ' + (riderPct * 100).toFixed(0) + '%'; },
-    e => { riderFail = e; window.__avatar = { ready: false, err: String(e && e.message || e) }; window.__riderStart(); });
+  const _gl = new GLTFLoader();
+  const _onModel = gltf => { try { onStockRider(gltf); riderReady = true; riderPct = 1; $('bootBar') && ($('bootBar').style.width = '100%'); window.__riderStart(); } catch (e) { riderFail = e; window.__avatar = { ready: false, err: String(e && e.stack || e) }; window.__riderStart(); } };
+  const _onErr = e => { riderFail = e; window.__avatar = { ready: false, err: String(e && e.message || e) }; window.__riderStart(); };
+  const _onProg = ev => { const tot = ev.lengthComputable && ev.total ? ev.total : MODEL_BYTES; riderPct = Math.min(1, ev.loaded / tot); const bb = $('bootBar'); if (bb) { bb.style.width = (riderPct * 100).toFixed(0) + '%'; $('bootPct').textContent = (riderPct * 100).toFixed(0) + '%'; } const bt = $('bootTxt'); if (bt) bt.textContent = tt('loading') + ' ' + (riderPct * 100).toFixed(0) + '%'; };
+  /* the approved character is 5.5 MB and cannot go up through the browser upload route (measured
+     ceiling ~120 KB per request), so it ships as parts under models/player-parts/ with a manifest.
+     The assembled bytes are checked against the manifest SHA-256 BEFORE anything parses; a mismatch
+     fails loudly and never falls back to a different character. A missing manifest falls back to the
+     single-file model, which is what a fresh checkout without the parts still needs. */
+  const _parts = async () => {
+    const mr = await fetch('./models/player-parts/manifest.json', { cache: 'no-store' });
+    if (!mr.ok) throw new Error('manifest HTTP ' + mr.status);
+    const man = await mr.json();
+    const bufs = [];
+    for (const n of man.parts) { const r = await fetch('./models/player-parts/' + n, { cache: 'no-store' }); if (!r.ok) throw new Error('part ' + n + ' HTTP ' + r.status); bufs.push(await r.arrayBuffer()); }
+    const total = bufs.reduce((n, b) => n + b.byteLength, 0);
+    if (total !== man.bytes) throw new Error('assembled ' + total + ' bytes, manifest says ' + man.bytes);
+    const out = new Uint8Array(total); let o = 0; for (const b of bufs) { out.set(new Uint8Array(b), o); o += b.byteLength; }
+    const hex = [...new Uint8Array(await crypto.subtle.digest('SHA-256', out))].map(x => x.toString(16).padStart(2, '0')).join('');
+    window.__playerParts = { bytes: total, sha256: hex, match: hex === man.sha256, parts: bufs.length };
+    if (hex !== man.sha256) throw new Error('SHA-256 ' + hex + ' != manifest ' + man.sha256);
+    return out.buffer;
+  };
+  _parts().then(buf => _gl.parse(buf, './models/', _onModel, _onErr)).catch(err => {
+    const m = String(err && err.message || err); window.__playerPartsErr = m;
+    if (/^manifest HTTP/.test(m)) _gl.load(PLAYER_MODEL, _onModel, _onProg, _onErr);
+    else { riderFail = err; window.__avatar = { ready: false, err: 'player parts: ' + m }; window.__riderStart(); }
+  });
   return riderPromise; }
 
 // ---------- speed lines: a 2D screen-space overlay, no 3D particles, no extra draw calls

@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
+/* viewer mode: ?parts=<folder> shows the stitched model with no HUD, no captions, no pose buttons */
+const PARTS = new URLSearchParams(location.search).get('parts');
+const VIEW = !!PARTS;
 const cv = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
 renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
@@ -53,7 +56,8 @@ const STATES = [
   ['idle', 'وقوف Idle'], ['crash', 'وقعة Crash'], ['getup', 'نهوض Get up']
 ];
 const btns = document.getElementById('btns');
-for (const [k, label] of STATES) {
+if (VIEW) { for (const id of ['t', 'lg', 'hud']) { const el = document.getElementById(id); if (el) el.style.display = 'none'; } }
+else for (const [k, label] of STATES) {
   const b = document.createElement('button'); b.textContent = label; b.dataset.k = k;
   b.onclick = () => setState(k); btns.appendChild(b);
 }
@@ -69,6 +73,7 @@ function setState(k) {
   else if (k === 'crash') { st.fall = 1; fade(''); }
   else if (k === 'getup') { st.fall = 0; fade('idle'); }
   const used = { ride: 'SkateIdle', push: 'SkateKickPush', ollie: 'Jump', high: 'Jump', leanL: 'SkateIdle + lean', leanR: 'SkateIdle + lean', slide: 'SkateIdle + pose', idle: 'Idle', crash: 'procedural fall', getup: 'Idle + rise' }[k];
+  if (VIEW) return;
   hud.textContent = 'الحركة: ' + used + (k === 'slide' || k === 'crash' || k === 'getup' || k === 'leanL' || k === 'leanR' ? '  ·  مفيش clip مستقل، وضعية مولّدة بالكود' : '');
 }
 setState('ride');
@@ -116,7 +121,6 @@ const onErr = e => { hud.textContent = '\u062e\u0637\u0623 \u0641\u064a \u062a\u
 /* part-stitched model: ?parts=<folder under ./models/> fetches manifest.json, concatenates the
    parts, checks the assembled bytes and their SHA-256 against the manifest, and only then parses.
    Used for models too large for the browser's file upload (see HANDOVER.md). */
-const PARTS = new URLSearchParams(location.search).get('parts');
 const gl = new GLTFLoader();
 async function assemble(prefix) {
   const man = await (await fetch('./models/' + prefix + '/manifest.json', { cache: 'no-store' })).json();
