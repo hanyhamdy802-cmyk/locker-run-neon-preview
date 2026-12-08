@@ -943,3 +943,12 @@ OWED NEXT RUN: the pair census re-measure (34 identified pairs, count lethal 0 /
 - RETRACTED: an earlier heuristic census (nearest preceding obstacle in a different lane within 120 m) read 5 pairs with 0 lethal, 5 with 1, 3 with 2. That pairing matched the wrong cars. The spawn-site log is the truth: 0 / 34 / 0.
 - Hazard rate per level (probe_census3.mjs, same 13 km run, bucketed by S.level at sighting, samples 34.6/41/55.7/58.3/64.5/13.9 s): 0.64 / 0.80 / 1.17 / 1.13 / 1.49 / 1.80 per second against the calibrated 0.70/0.99/1.29/1.49/1.61/1.67. L6's sample is 14 s and level attribution is approximate, so treat the spread as noise until a longer run confirms it. The primitive removal keeps every spawn position and only swaps which car stands there, so it should not move the rate at all.
 - Staging bundle main-CtpVwr02.js. Next: the L1-L6 play pass.
+
+## 14:31 — stub out, L1 blowout identified, HUD verified
+- src/main.js: the empty-chunk filler block is deleted outright (it built a 0.90 m cone stub, no family data, lethal false). `coneGeo` now has no call site. Empty chunk = empty road.
+- Caught a build break doing it: the block's closing brace went with it and vite failed with PARSE_ERROR at main.js:1301. Fixed before deploy; always run `npx vite build | tail -2` and look for "built in", not just the exit code.
+- L1 blown white mass: raycast at the blown pixels hits `city-farTall` (38 m) and `city-farLow` (95 m), BoxGeometry, MeshBasicMaterial colour ffffff, facade texture, toneMapped false. Tested and REVERTED: sky sun disc 1.3->.62 and halo .65->.42 (blown 4.45%), WIN_GLOW L1 1.3->.74 (blown 4.08%). Kept: facade tint clamped to .74 in public/assets/city-2026-12-08.js facadeMat (blown 3.92 -> 3.81%, i.e. nothing). The white is in texFar itself. OPEN DECISION for Main: toneMapped true on facadeMat, or a darker far facade texture.
+- HUD vs live state, both match: s=384 -> L1 / 29.0 m/s / 3 lives / 0 coins / score 384 / 384 m; s=8202 -> L5 / 62.0 m/s / 3 lives / 40 coins / score 601 / 201 m (= 8202 - 8001).
+- Level frame means (level starts): L1 67.6, L2 17.0, L3 11.1, L4 14.2, L5 38.3. L2 is in the dark band with L3/L4 by design, not a dip.
+- Still owed: L6 coverage, customer/admin pass, the 15-20 s clip with a pair in it (CDP Page.startScreencast at 412x915, real chase camera with HUD).
+- Staging bundle main-C2_pDe4r.js.

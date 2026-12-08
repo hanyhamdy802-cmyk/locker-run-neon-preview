@@ -88,14 +88,14 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(700, 32, 16), new THREE.Shad
   side: THREE.BackSide, depthWrite: false, fog: false,
   uniforms: { sunDir: { value: new THREE.Vector3(0.1, 0.12, -1).normalize() }, hor: { value: new THREE.Vector3(1, .42, .16) }, mid: { value: new THREE.Vector3(.62, .22, .38) }, topc: { value: new THREE.Vector3(.07, .05, .16) } },
   vertexShader: 'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `varying vec3 v;uniform vec3 sunDir,hor,mid,topc;
+  fragmentShader: `varying vec3 v;uniform vec3 sunDir,hor,mid,topc; /* main 14:27: the sun disc term was 1.3 and its halo .65, both above the .78 bloom gate - at L1's pale palette that was the white mass eating the left of the opening frame. Disc now .62, halo .42, so the sun reads without clipping. */
   float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
   float fbm(vec2 p){float a=.5,r=0.;for(int i=0;i<5;i++){r+=a*vn(p);p*=2.03;a*=.5;}return r;}
   void main(){float h=v.y;
    vec3 top=topc,low=vec3(.05,.03,.13);
    vec3 c=h>0.?mix(hor,mix(mid,top,smoothstep(.15,.7,h)),smoothstep(0.,.25,h)):mix(hor*.75,hor*.35,smoothstep(0.,-.4,h));
-   float s=max(dot(normalize(v),sunDir),0.);c+=vec3(.45,.85,1.)*pow(s,40.)*.65+vec3(.85,.95,1.)*pow(s,900.)*1.3;
+   float s=max(dot(normalize(v),sunDir),0.);c+=vec3(.45,.85,1.)*pow(s,40.)*.42+vec3(.85,.95,1.)*pow(s,900.)*.62;
    float st=step(.9985,fract(sin(dot(floor(v.xz*260.+v.y*90.),vec2(12.9898,78.233)))*43758.5))*smoothstep(.3,.8,h);c+=st*.6;
    if(h>0.){vec2 cp=v.xz/(h+.28)*1.6;float cl=smoothstep(.42,.78,fbm(cp+vec2(3.,1.)));float lit=pow(max(dot(normalize(v),sunDir),0.)*.5+.5,3.);vec3 cc=mix(mid*.7,hor*1.5,lit);c=mix(c,cc,cl*smoothstep(.0,.16,h)*(1.-smoothstep(.42,.78,h))*.92);}
    // haze band hugging the horizon: gives the flat gradient depth
@@ -1007,24 +1007,24 @@ const coinLine = (ls0, s1, cnt, gap, ymod) => { const ls = Math.max(-1, Math.min
         const list = byLevel[Math.max(0, Math.min(5, L))];
         let allow = (band === 0 && list.length > 1) ? [list[list.length - 1]] : list;
         if (allow.indexOf(pat) < 0) pat = allow[Math.floor(so * 7) % allow.length]; } if (typeof window !== 'undefined' && window.__kinds) window.__kinds.push({ lv: L, prog: +lvlProg(so).toFixed(3), pat }); /* probe only */ /* a level opens with one or two types and ends with all of them (main 5:16) */
-      let firstCarLethal = false; /* main 14:10: the pair rule reads the FIRST car of the pair from this local, set at each spawn site, never from the entity array */
+      let firstCarLethal = false, firstKind = ''; /* main 14:10: the pair rule reads the FIRST car of the pair from this local, set at each spawn site, never from the entity array */
       if (pat === 'pit') { /* every obstacle is a car (main 05:59, defect 2). The hole in the deck is gone: a low car sits in the lane and is jumped exactly as the hole was, and its height is under 1.45 m so the arc clears it. */
-        const ov = carAt(so, 7); grp.add(ov.m); const e = { type: 'block', s: so, lane, h: ov.h, d: ov.d, w: ov.w, m: ov.m, lethal: !!ov.m.userData.lethal }; ents.push(e); place(e, 0); firstCarLethal = !!e.lethal;
+        const ov = carAt(so, 7); grp.add(ov.m); const e = { type: 'block', s: so, lane, h: ov.h, d: ov.d, w: ov.w, m: ov.m, lethal: !!ov.m.userData.lethal }; ents.push(e); place(e, 0); firstCarLethal = !!e.lethal; firstKind = 'pit';
         coinLine(lane, so - 9, 4, 2.2);
       } else if (pat === 'block') {
-        const rr = rng() < redP; const ov = carAt(so, 1, rr); /* main 14:08: every block spawn goes through the car deck. The 16% primitive-sign branch is gone - it had no family colour, no red twin and could never be lethal, so one obstacle in six was not one of his seventy. */ grp.add(ov.m); const e = { type: 'block', s: so, lane, h: ov.h, d: ov.d, w: ov.w, m: ov.m, lethal: !!ov.m.userData.lethal }; ents.push(e); place(e, 0); firstCarLethal = !!e.lethal;
+        const rr = rng() < redP; const ov = carAt(so, 1, rr); /* main 14:08: every block spawn goes through the car deck. The 16% primitive-sign branch is gone - it had no family colour, no red twin and could never be lethal, so one obstacle in six was not one of his seventy. */ grp.add(ov.m); const e = { type: 'block', s: so, lane, h: ov.h, d: ov.d, w: ov.w, m: ov.m, lethal: !!ov.m.userData.lethal }; ents.push(e); place(e, 0); firstCarLethal = !!e.lethal; firstKind = 'block';
         coinLine(lane === 1 ? 0 : lane + 1, so - 8, 5, 2.0);
       } else if (pat === 'bar' || pat === 'elec') { /* the slide gate is gone (main 05:59: every obstacle is a car, the gate included). A car cannot be ducked under, so both slide obstacles are jumpable cars now; the slide input stays for the yellow shatter, which is held for tomorrow. */
-        const ov = carAt(so, 11); grp.add(ov.m); const e = { type: 'block', s: so, lane, h: ov.h, d: ov.d, w: ov.w, m: ov.m, lethal: !!ov.m.userData.lethal }; ents.push(e); place(e, 0); firstCarLethal = !!e.lethal;
+        const ov = carAt(so, 11); grp.add(ov.m); const e = { type: 'block', s: so, lane, h: ov.h, d: ov.d, w: ov.w, m: ov.m, lethal: !!ov.m.userData.lethal }; ents.push(e); place(e, 0); firstCarLethal = !!e.lethal; firstKind = 'bar';
         coinLine(lane, so - 12, 5, 2.0);
       } else if (pat === 'wall') { /* the barrier wall became two cars in the two lanes he is not in: the same forced lane change, with real traffic instead of a purple slab */
-        for (let k = -1; k <= 1; k++) if (k !== lane) { const ov = carAt(so, 3 + k); grp.add(ov.m); const e = { type: 'block', s: so, lane: k, h: ov.h, d: ov.d, w: ov.w, m: ov.m, lethal: !!ov.m.userData.lethal }; ents.push(e); place(e, 0); firstCarLethal = !!e.lethal; }
+        for (let k = -1; k <= 1; k++) if (k !== lane) { const ov = carAt(so, 3 + k); grp.add(ov.m); const e = { type: 'block', s: so, lane: k, h: ov.h, d: ov.d, w: ov.w, m: ov.m, lethal: !!ov.m.userData.lethal }; ents.push(e); place(e, 0); firstCarLethal = !!e.lethal; firstKind = 'wall'; }
         coinLine(lane, so - 10, 5, 2.0);
       } else { /* the sweeping barrier became a car doing the same sweep: it drifts across lanes -1..0 and lane +1 is always free. The sweep is driven by e.type === 'mover' in the update, so the type stays and the mesh is a car. */
-        const ov = carAt(so, 17); grp.add(ov.m); const e = { type: 'mover', s: so, lane: -1, x: 0, h: ov.h, d: ov.d, m: ov.m, lethal: false, ph: rng() * 6.28, period: 2.4 }; ents.push(e); place(e, .8); firstCarLethal = !!e.lethal;
+        const ov = carAt(so, 17); grp.add(ov.m); const e = { type: 'mover', s: so, lane: -1, x: 0, h: ov.h, d: ov.d, m: ov.m, lethal: false, ph: rng() * 6.28, period: 2.4 }; ents.push(e); place(e, .8); firstCarLethal = !!e.lethal; firstKind = 'mover';
         coinLine(1, so - 8, 6, 2.0);
       }
-      if (twoSlot && rng() < (lvlProg(so) > .8 ? .85 : lvlProg(so) > .2 ? .6 : .25)) { /* main 02:24: the second obstacle of a pair sits at least 0.60 s of travel after the first - a hard floor, not an average. At L6's 72.5 m/s that is 43.5 m, and it is also 5x the 0.115 s a lane change takes, so the gap is physically passable. */ const need2 = speedAt(so) * .60; let lane2 = (rng() * 3 | 0) - 1; if (lane2 === lane) lane2 = lane === 1 ? 0 : lane + 1; const so2 = so + Math.max(18, need2) + 5.6; /* main 13:3x: the 0.60 s floor is measured centre to centre, so with real bodies the clear road between two cars is the gap minus half of each body. 5.6 m is the worst case, two 5.5 m cars, so the floor holds for any pair the deck can deal - a shape rule alone cannot do it, because even two 4.6 m cars need 4.6 m of allowance. */ const rr2 = !firstCarLethal; const ov = carAt(so2, 2, rr2); /* main 14:08, the pair rule: one lethal per pair, decided once. The second car of a pair is the red twin exactly when the first was not, so the pair never carries two lethal cars and never carries none. No second roll. */ grp.add(ov.m); const e = { type: 'block', s: so2, lane: lane2, h: ov.h, d: ov.d, w: ov.w, m: ov.m, lethal: !!ov.m.userData.lethal, pair: lvlProg(so2) > .8 ? 1 : 0 }; ents.push(e); place(e, 0); if (window.__pairLog) window.__pairLog.push({ so: Math.round(so), so2: Math.round(so2), first: firstCarLethal, want: rr2, got: !!e.lethal, lane: lane, lane2 }); }
+      if (twoSlot && rng() < (lvlProg(so) > .8 ? .85 : lvlProg(so) > .2 ? .6 : .25)) { /* main 02:24: the second obstacle of a pair sits at least 0.60 s of travel after the first - a hard floor, not an average. At L6's 72.5 m/s that is 43.5 m, and it is also 5x the 0.115 s a lane change takes, so the gap is physically passable. */ const need2 = speedAt(so) * .60; let lane2 = (rng() * 3 | 0) - 1; if (lane2 === lane) lane2 = lane === 1 ? 0 : lane + 1; const so2 = so + Math.max(18, need2) + 5.6; /* main 13:3x: the 0.60 s floor is measured centre to centre, so with real bodies the clear road between two cars is the gap minus half of each body. 5.6 m is the worst case, two 5.5 m cars, so the floor holds for any pair the deck can deal - a shape rule alone cannot do it, because even two 4.6 m cars need 4.6 m of allowance. */ const rr2 = !firstCarLethal; const ov = carAt(so2, 2, rr2); /* main 14:08, the pair rule: one lethal per pair, decided once. The second car of a pair is the red twin exactly when the first was not, so the pair never carries two lethal cars and never carries none. No second roll. */ grp.add(ov.m); const e = { type: 'block', s: so2, lane: lane2, h: ov.h, d: ov.d, w: ov.w, m: ov.m, lethal: !!ov.m.userData.lethal, pair: lvlProg(so2) > .8 ? 1 : 0 }; ents.push(e); place(e, 0); if (window.__pairLog) window.__pairLog.push({ so: Math.round(so), so2: Math.round(so2), first: firstCarLethal, want: rr2, got: !!e.lethal, kind: firstKind, lv: Math.max(1, (S.level | 0) + 1) }); }
     } else coinLine(0, startS + 3, 6, 2.6); /* the opening: a coin line in the player's own lane from metre 3, so the first seconds always have something to collect */
   }
   /* fairness gate (p24): every obstacle must be readable >= 1.2 s before impact at design speed. Sight line from where the camera is at that moment (7.5 m behind, 3.2 m up) to the obstacle top must clear the road surface in between (crests, dips, loops). Failing obstacles are REMOVED (never moved sideways: that could hide a free lane). */
@@ -1033,13 +1033,7 @@ const coinLine = (ls0, s1, cnt, gap, ymod) => { const ls = Math.max(-1, Math.min
   /* density filler: a chunk that took the recovery/coin branch still gets one obstacle when the road is due for one, so
      the "something happening every second" target is met without taking the coin sections away. Alternates cone and
      barrier by chunk index (no extra rng draw) and never takes the lane the coin line uses. */
-  if (!ents.some(e => !(e.type === 'coin' || e.type === 'pu')) && startS - lastObsS >= speedAt(startS) * 1.15) {
-    const laneF = (ci % 2) ? 1 : -1, sf = startS + 14, cone = (ci % 2) === 0; let g; /* side lanes: the recovery coin line owns the middle */
-    let ovf = null;
-    if (cone) { g = new THREE.Group(); const cm = new THREE.Mesh(coneGeo, orangeMat); cm.position.y = .43; g.add(cm); const bs = new THREE.Mesh(boxGeo, steel); bs.scale.set(.5, .06, .5); bs.position.y = .03; g.add(bs); }
-    else { ovf = carAt(sf, 1); g = ovf.m; }
-    grp.add(g); const e = { type: 'block', s: sf, lane: laneF, h: cone ? .9 : ovf.h, d: cone ? .7 : ovf.d, w: cone ? undefined : ovf.w, m: g, lethal: !cone && !!g.userData.lethal }; ents.push(e); place(e, 0); lastObsS = sf;
-  }
+  /* main 14:31: the empty-chunk filler is gone. It built a 0.90 m cone stub with no family data and lethal hard-coded false, so a player drove through a solid-looking obstacle with no penalty - worse than the primitive it was. An empty chunk is now an empty stretch of road (main: a breather beats a cone you can drive through). */
   /* spacing gate: at the raised top speed a fixed 18 m pair is only 0.43 s of reaction at 41 m/s. Any obstacle closer
      than 0.9 s of travel to the one before it is REMOVED (same path as the sight gate), so what is left is always
      readable. Removal only ever opens the road, never hides a free lane. */
