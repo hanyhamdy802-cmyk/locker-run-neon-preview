@@ -312,3 +312,35 @@ Also NOT implemented: main's later instruction to express the same distance for 
 followed by a full-width bar) - the reviewer then cleared L1's two walls, so that half was dropped - and the damage
 model question (499 m ends the run with no heart deducted, 743 m costs one heart). Both are in main's order behind
 this rule.
+
+## 03:33 - publish attempt: blocked, verified, and exactly why
+
+The cloud browser has no live GitHub session on either config I tried (config-h and config-c both landed on
+/sign-in?return_to=...). Signing in needs the account password: the vault entry "GitHub login" has a username
+populated and NO password, and `tools vault fill ... --key password` returns `subfield_not_populated`. The other
+entry, "GitHub token (locker push)", has a username and a password populated, but vault values are write-only, so a
+task agent cannot read the token into a shell, and a PAT is not accepted as a GitHub web login anyway.
+
+So the publish route is: the user saves the GitHub password (or a fresh token) through a vault request, then the
+upload-files UI works as described below. Until then no task agent can deploy this repo.
+
+The route itself, once signed in (this is what the next run should do):
+1. `https://github.com/hanyhamdy802-cmyk/locker-run-neon-preview/upload/main/assets` - upload
+   `dist/assets/main-<hash>.js`, commit on main.
+2. `https://github.com/hanyhamdy802-cmyk/locker-run-neon-preview/upload/main` - upload `dist/index.html`, commit.
+3. The old `assets/main-<oldhash>.js` can stay; index.html no longer references it.
+4. Verify: fetch the Pages URL and confirm index.html points at the new hash, then load it once.
+Nothing else in the tree changes: models/ and GLTFLoader are untouched by this build.
+
+## 03:33 - the spacing pass, moved and re-swept
+
+Moved from mid-assembly to after the final spacing gate. Re-sweep, same harness:
+- L5 8000-11500: 34 bars, min gap 66 m against a 57.0 m rule. PASSES.
+- L3 2500-5200: 17 bars, min gap 41 m against 47.4 m. STILL FAILS, identical to before the move.
+Identical numbers before and after the move is the useful part: the pass is not the thing deciding that pair, so the
+41 m bar pair on L3 is either placed by a path that never reaches `ents` (a pooled/recycled mesh) or the two bars are
+in different chunks and the boundary tracking is not seeing them. Next step is to print, for that pair, each bar's
+`ci` and the pass's `barLastOfChunk` state, rather than moving the pass again.
+
+Also still open and untouched: the damage model inconsistency (499 m ends the run with no heart deducted, 743 m costs
+one heart), L5 972 m, resume, the pool toggle frame, and the animation frame proof.
