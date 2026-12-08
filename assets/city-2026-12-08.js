@@ -102,7 +102,7 @@
         if (!on) { x.fillStyle = 'rgba(6,10,20,0.85)'; x.fillRect(i * cw + (cw - ww) / 2, j * ch + (ch - wh) / 2, ww, wh); continue; }
         var warm = r() < 0.62;
         var col = warm ? CFG.windowWarm : CFG.windowCool;
-        var k = 0.85 + r() * 1.5;
+        var k = 0.42 + r() * 0.62;
         x.fillStyle = css(mix(o.base, col, 0.72), k);
         x.fillRect(i * cw + (cw - ww) / 2, j * ch + (ch - wh) / 2, ww, wh);
         if (r() < 0.18) { x.fillStyle = 'rgba(255,255,255,0.45)'; x.fillRect(i * cw + (cw - ww) / 2, j * ch + (ch - wh) / 2, ww, wh * 0.3); }
@@ -273,7 +273,7 @@
           side: b.side, setBack: b.setBack, h: b.h, w: 0.95, d: 0.95,
           yaw: b.yaw + (j ? 0.42 : 0),
           frac: 0.55 + r() * 0.45, lift: 0.06 + r() * 0.12,
-          tint: [col[0] * 2.3, col[1] * 2.3, col[2] * 2.3]
+          tint: [col[0] * 1.5, col[1] * 1.5, col[2] * 1.5]
         };
         set.items.push(it);
         placeStrip(i, it);
@@ -311,7 +311,7 @@
       var b = pool[k];
       if (r() < 0.35) continue;
       var col = CFG.neon[(r() * CFG.neon.length) | 0];
-      var it = { host: b, tint: [col[0] * 1.25, col[1] * 1.25, col[2] * 1.25] };
+      var it = { host: b, tint: [col[0] * 1.4, col[1] * 1.4, col[2] * 1.4] };
       set.items.push(it);
       placeCrown(i++, it);
     }
@@ -370,7 +370,7 @@
   function buildBillboards(r) {
     var tex = billboardTex(11);
     var mat = new T.MeshBasicMaterial({ map: tex, fog: true, toneMapped: true });
-    mat.color.setRGB(1.0, 1.0, 1.0);
+    mat.color.setRGB(0.8, 0.8, 0.8);
     var geo = new T.PlaneGeometry(1, 1);
     var postMat = new T.MeshBasicMaterial({ color: 0x0a0e18, fog: true });
     var postGeo = new T.BoxGeometry(1, 1, 1);
@@ -474,8 +474,8 @@
     var texMidTall = facadeTex({ seed: 13, base: mix(base, hazeCol, 0.24), cols: 14, rows: 28, lit: 0.24, haze: 0.14, hazeCol: hazeCol });
     var texFar = facadeTex({ seed: 21, base: mix(base, hazeCol, 0.58), cols: 16, rows: 28, lit: 0.34, haze: 0.42, hazeCol: hazeCol });
 
-    makeSet('nearLow', geo, facadeMat(texNear, [1.05, 1.05, 1.1]), 28);
-    makeSet('nearTall', geo, facadeMat(texNearTall, [1.0, 1.02, 1.1]), 10);
+    makeSet('nearLow', geo, facadeMat(texNear, [1.0, 1.0, 1.0]), 28);
+    makeSet('nearTall', geo, facadeMat(texNearTall, [1.0, 1.0, 1.0]), 10);
     makeSet('midLow', geo, facadeMat(texMid, [1.0, 1.0, 1.06], true), 20);
     makeSet('midTall', geo, facadeMat(texMidTall, [0.98, 1.0, 1.06], true), 16);
     makeSet('farLow', geo, facadeMat(texFar, [1.0, 1.02, 1.1], true), 26);
