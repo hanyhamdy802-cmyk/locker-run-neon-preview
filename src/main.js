@@ -186,6 +186,11 @@ function swapCity(l) {
   setCorridor(null);
   if (!c) { sky.visible = true; if (window.__skyline) window.__skyline.visible = true; return null; }
   curCity = c; cityRoot.add(c.group);
+  /* main 12:44: at s=330 the level city's own near blocks are huge blurred white grids sitting in front of everything the
+     city module built - vertex-coloured facades lit by the hemisphere light. The level city keeps its silhouette and the
+     props that ride in the same merged mesh (poles, gantries, signs), but its facades go dark, so the lit city in frame is
+     the module's. Done here, on the level city, not in the module. */
+  c.group.traverse(o => { const m = o.material; if (m && m.isMeshLambertMaterial) { m.color.setHex(0x14161c); if (m.emissive) m.emissive.setHex(0x000000); m.needsUpdate = true; } });
   /* Our own sky stays: it is the tuned one, and the module sky spheres are 1400 across against a 900 far plane,
      which is why they came out black. Any module sky is hidden and our sky takes the module's horizon, mid and sun
      direction, so each level still reads as its own place. */

@@ -771,3 +771,16 @@ City branch lands separately: do not touch the city.
   Nothing changed on the pickups yet; needs Main's call (fill it to a disc, or leave the shape and dim it).
 - Next: cars (outline, red tail lights, red columns), the white strip (not ff6a00 in src/main.js - it lives in a
   shapes/decor module), rain, pickup kinds, the 1,442 m pickup hole.
+
+## 12:45 - near slabs at s=330: attribution corrected, still unidentified
+- Ruled OUT the city module: with window.LOCKER_CITY.remove() the slabs are still in frame (slab-without.jpg). They are
+  the level city's own geometry.
+- Tried: darken every MeshLambertMaterial under the city group to 0x14161c. Verified at runtime on the live bundle that
+  the 44,166-tri city-coastal mesh now carries 14161c. The frame at 330 is unchanged (blk-1-330 vs city2-1-330), so the
+  slabs are NOT that mesh. Owner still unknown.
+- Next: towerMat (main.js:261, emissiveMap winTex) is the only window texture in main.js and nothing there builds a mesh
+  with it, so the window quads come from elsewhere. Fix probe_who.mjs (per-instance boxes for InstancedMesh, drop the 8 m
+  minimum) and enumerate every mapped mesh covering the upper frame at s=330.
+- Coin face mapping PROVEN: face-c0.jpg at 1.1 m shows the gold disc and the dark L on it. The L is small and the rim
+  torus draws a bar across the face - bold the L, drop or thin the rim torus next run.
+- Magnet horseshoe, cars, white strip, rain, pickup kinds: not started.
