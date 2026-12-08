@@ -1222,9 +1222,30 @@ function placeLevelShapes() {
   }
 }
 
+/* 03:45 (main 03:31): the bar-spacing rule as a final invariant over the LIVE entity list, once per ensureTrack, not
+   inside the chunk builder. The chunk-builder version ran before the L1 lead-in and before later placement passes, so a
+   bar could still be placed 41 m after another (measured on L3 at 4722/4763, which never appeared in that pass's log at
+   all). This one cannot be bypassed: any bar already in play is checked against its neighbour, and a violating bar is
+   DROPPED - never moved, never made dodgeable - so the rule can only ever open the road. Idempotent: a bar removed here
+   is removed from `entities`, and the chunk that owns it is not rebuilt until the next run. */
+function enforceBarSpacing() {
+  if (!entities || entities.length < 2) return;
+  const bars = entities.filter(e => e.type === 'bar').sort((a, b) => a.s - b.s);
+  if (bars.length < 2) return;
+  const cycle = GameConfig.slideDuration + GameConfig.slideCooldown;
+  let prev = null; const kill = new Set();
+  for (const e of bars) {
+    const rule = cycle * SPD[levelAt(e.s)][1] * 1.15;
+    if (prev != null && e.s - prev < rule) kill.add(e); else prev = e.s;
+  }
+  if (!kill.size) return;
+  for (const e of kill) { if (e.m && e.m.parent) e.m.parent.remove(e.m); gateStats.barGapDrop = (gateStats.barGapDrop || 0) + 1; if (barLog.length < 4000) barLog.push({ ci: -1, s: +e.s.toFixed(1), verdict: 'drop-live' }); }
+  entities = entities.filter(e => !kill.has(e));
+}
 function ensureTrack(s, budget = 99) {
   while (pts.length * DS < s + AHEAD + CHUNK * DS) stepTrack();
   while ((builtTo + 1) * CHUNK * DS <= s + AHEAD && budget-- > 0) { buildChunk(builtTo); builtTo++; }
+  enforceBarSpacing();
   placeLevelShapes();
   while (chunks.length && (chunks[0].ci + 1) * CHUNK * DS < s - 40) {
     const c = chunks.shift(); world.remove(c.grp); const dead = new Set(c.ents); release(c); disposeGrp(c.grp); /* release() empties c.ents, so the dead set is taken first: stale entities used to stay in the list and fight over recycled meshes */

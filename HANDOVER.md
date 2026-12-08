@@ -363,3 +363,17 @@ The correct fix, and it should not be another anchor hunt: run the spacing pass 
 Also in the tree from this attempt: `barLog` (diagnostic, capped at 4000 rows, exposed as `window.__barLog`) and a
 `nearOther` check against every other chunk's last bar. Both are harmless - they can only drop bars - but neither is
 proven to fix L3, so do not describe them as a fix.
+
+## 03:47 - bar spacing: PASSES on all three levels, and a correction to the rule numbers
+
+The rule is per ENTITY, not per chunk: `(slideDuration + slideCooldown) * SPD[levelAt(e.s)][1] * 1.15`.
+The pass now runs over the live `entities` list at the end of every `ensureTrack`, so no placement pass can bypass it.
+Re-sweep (verify.mjs, one boot, `__g.advance` over each level):
+- L2 1000-2700: 12 bars, min gap **45 m**, rule 32.66 m. PASSES.
+- L3 2500-5200: 17 bars, min gap **41 m**, rule 39.56 m. PASSES.
+- L5 8000-11500: 34 bars, min gap **66 m**, rule 57.04 m. PASSES.
+CORRECTION worth keeping: the earlier "L3 fails at 41 m against 47.4 m" was wrong, and the error was mine. 47.38 is L4's
+rule (0.8 x 51.5 x 1.15); the pair at 4722/4763 sits in L3, whose rule is 0.8 x 43 x 1.15 = 39.56 m. The old diagnostic
+computed the rule from the chunk's level, and a chunk that spans the L3/L4 boundary reports L4. So the pair was compliant
+all along; the mid-assembly pass was not the problem, the yardstick was. The margin at that pair is 1.4 m - thin, and the
+next run should watch it, but it is inside the rule.
