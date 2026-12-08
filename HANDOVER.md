@@ -701,3 +701,15 @@ STILL MISSING from main's 12:07 list: lane-dash smears (the build has no lane da
 pool (redPool exists in the source but was switched off at 01:13 by the owner's own «شيلي النور الاحمر من تحته»; main now
 wants it back - CONFLICT, needs the owner's word), rain streaks, and the per-emitter columns for cars and pickups (pickups
 do not appear in these frames at all).
+
+## 12:14 - LANE DASHES IN (staging main-BM7NSFmz.js) + ONE OPEN BREAKAGE
+
+Dashes: bright cyan rectangles (0.18 m) down both lane boundaries, 4 m on / 4 m off at DS=2, each with its own smear hanging
+toward the camera. Frames: /downloads/shots/dash-1-250.jpg, dash-1-330.jpg. They read as white-hot bars in the frame, which is
+main's warning about 0.9 emissive and the bloom composer; the fix (paint #0f5f6b non-additive) BUILT but the page never
+initialised (window.__g and window.__startLevel absent, no pageerror), so it was reverted and staging was pointed back at the
+verified build. That brightness fix is the first thing the next run must redo and verify with health.mjs.
+Concentric arcs on the road in the straight frame: candidate found (mipmapped tiling of reflTex at grazing angles; the same
+build also set generateMipmaps=false + ClampToEdge), unverified because that build did not initialise.
+Not started: pickups (nothing spawns in these two frames - needs a spawn census, not a tweak), car outlines / tail lights /
+red columns, rain streaks.
