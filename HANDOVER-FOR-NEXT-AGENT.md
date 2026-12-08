@@ -38,7 +38,7 @@ npx vite build --outDir dist --emptyOutDir     # READ THE OUTPUT: it must say "â
 
 **RULE, learned the hard way today: read the build line, not the exit code.** A failed build still leaves the previous `dist/` in place, so the next commands push the old bundle, the bundle name never changes, and the deploy looks successful. This cost a full review cycle (a reviewer counted cones that had already been deleted). Check for `âœ“ built in` AND that the bundle hash actually changed.
 
-**The module script tags are not in the vite template.** They exist only in `dist/index.html`. After every build, re-insert them after the neon-edges line:
+**The module script tags are injected by a vite plugin now** (`cityModuleTags` in `vite.config.mjs`, added 8 Dec after rebuilds kept dropping them). It appends every `.js` in `public/assets/` right after the game module tag, so a build cannot lose them; verify with `grep -o 'assets/[a-z0-9.-]*\.js' dist/index.html`. If a plugin-less build ever appears, the old manual insertion was:
 
 ```python
 p='dist/index.html'; s=open(p).read(); a='  <script src="assets/neon-edges-2026-12-08.js"></script>'
