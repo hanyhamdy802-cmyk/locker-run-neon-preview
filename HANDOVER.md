@@ -953,3 +953,11 @@ OWED NEXT RUN: the pair census re-measure (34 identified pairs, count lethal 0 /
 - Still owed: L6 coverage, customer/admin pass, the 15-20 s clip with a pair in it (CDP Page.startScreencast at 412x915, real chase camera with HUD).
 - Staging bundle main-C2_pDe4r.js.
 - 14:32 CONFIRMED on the live page: staging serves ./assets/main-C2_pDe4r.js, build tag 12081230-o8. Over 10,002 m of play: 235 obstacles, 0 with a ConeGeometry child, 0 with the 0.90 x 0.70 stub body. The review's 11 cones were counted on main-DjG2WPSu.js / build 12081226-2j, which was the deploy before the stub deletion: my first build after deleting the block failed (PARSE_ERROR, stray brace) and that deploy pushed the previous dist. Always check `✓ built in` in the build output and the bundle hash changing before pushing.
+
+## 14:36 — customer/admin UI pass on main-C2_pDe4r.js (build 12081230-o8)
+- Start screen at 412x915: title, V6 tag, score 0 / best 0, build id, buttons ابدأ / طريقة اللعب / الإعدادات / الشكر والتراخيص / الخصوصية, EN/عربي toggle, level buttons 1-6. Renders clean, no console errors.
+- ابدأ with a real pointer tap starts the run (HUD 28.1 m/s, 3 hearts, score 17, 0 coins, mute/pause corners, car with red tail lights ahead). A programmatic element.click() does NOT start it (run stays paused at s=12) - headless artefact, use page.mouse.click on the button centre (206, 457).
+- Pause + resume work. Settings panel renders RTL with sound / music / vibration / quality / difficulty / auto + رجوع, nothing clipped.
+- Known, not fixed per Main: the blown city facade is visible in live play on the right of frame.
+- Screenshots: /downloads/shots/ui-start.png, ui-play2.png, ui-pause.png, ui-settings.png, ui-sheet.jpg.
+- STILL OWED: the 15-20 s clip with a pair in it (CDP Page.startScreencast at 412x915, real chase camera with HUD, mux with ffmpeg). Everything else in the freeze list is done.
