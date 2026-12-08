@@ -96,6 +96,44 @@ Baseline measured on the current build (composer frame, `artifacts/trueframe-1.p
 
 In one line: the sidewalk edge light is 3.5x the deck and 3.5x the player's rim. That is the inversion to fix.
 
+
+## Added 02:43 - three specs that must survive this run
+
+### Animation: two cycles blended by speed, not one cycle scaled (owner's own finding)
+He will not accept one movement played faster: a jog and a sprint are different SHAPES. The sprint leans forward,
+stride longer, knee higher, arms closed and driving.
+- below a low threshold: the ordinary run cycle, rate scaled by GROUND SPEED so there is no foot slide
+- above it: the sprint cycle, likewise scaled
+- between them: a cross-fade across a BAND of speed, not a switch at one value; band wide enough that he passes
+  through it over about a second of play, so it cannot pop
+- arms ride the same clock as the legs
+Build the blend HOOK now and leave it. Do not build the blend against the current single-cycle export; the
+character agent is authoring both cycles on the same rig with the same contact convention.
+Tests that need no opinion: (1) mark where the planted foot touches the deck and check it does not travel with the
+road between frames - if it slides, the rate is wrong; (2) stride length stays physically the same at every speed.
+
+### Generator rule: no bar inside the jump arc after a jump-required obstacle
+Sweep found 19 trap sites: L1 s=501; L2 s=2271; L3 s=3021, 3869; L4 s=6105, 6406, 6514 and five more in the same
+pattern; L5 s=9063, 9141, 9306 and one more; L6 s=12622, 13454, 13701. Worst is L6 s=13454: a wall needing 1.70 m
+of clearance, then a full-width bar 32 m later (0.44 s at 73 m/s) that kills above 1.35 m - the two clearances are
+35 cm apart.
+Fix as a RULE in the generator, never as 19 hand-edits (they get undone the next time the layout regenerates and
+nobody notices until he hits one): after any obstacle that must be jumped, no bar inside the window where the jump
+arc is above the bar's kill band. Prove by re-running the same sweep on the rebuilt levels and showing the count at
+zero. Known clean: slide-then-jump is zero on every level; no gate where every answer leads to death at the next.
+The lane-closed shape costs hearts but does not end runs - watch it as the generator changes, it is not a blocker.
+
+### Rim material spec (for when the new character file lands)
+Material `NeonTrim`: base colour 0.85 / 0.06 / 0.04, emissive colour 1.0 / 0.10 / 0.07, emissive strength 1.2
+carried on `KHR_materials_emissive_strength`. It is a standard metallic-roughness material in the file, NOT basic.
+Garment tiers: the same colours at 0.42 / 0.32 / 0.22 (that is 0.35 / 0.27 / 0.18 of the rim), with a halo under
+every line at 0.10. Cord tips: a separate white material at 0.55.
+The import must land every one as a standard material with its emissive value and must READ the emissive strength
+extension. Anything that maps to MeshBasicMaterial drops the strength silently and the rim renders flat red with no
+bloom - that is the hole in the road chased all night.
+FIRST action when the file arrives: dump NeonTrim's emissive colour and intensity at runtime and report the two
+numbers. If they are not 1.0/0.10/0.07 at 1.2, the import is wrong and nothing else about the character matters yet.
+
 ## Owner's words (verbatim, they outrank taste)
 
 - «ينفع تعملي اللعبه نيون كده» - make the game neon like this.
