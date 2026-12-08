@@ -174,55 +174,9 @@ function killRoadPool() {
    Applied to the city group only, so the player, the cars and the UI
    are untouched. Re-applied on every city swap.
 */
-const NEON = {
-  base: [0.72, 0.82, 1.0],   // cool tint of the black
-  baseMin: 0.012,
-  baseMax: 0.085,
-  lit: [0.55, 0.86, 1.0],    // calm neon white for anything emissive
-  litGain: 0.55,
-};
-
-function luminance(r, g, b) { return 0.2126 * r + 0.7152 * g + 0.0722 * b; }
-
-function neonise(root) {
-  if (!root || !root.traverse) return 0;
-  const done = new Set();
-  let n = 0;
-  root.traverse((o) => {
-    const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
-    for (const m of mats) {
-      if (!m || !m.color || done.has(m)) continue;
-      if (m.isMeshBasicMaterial && !m.emissive) {
-        // glow strips and additive overlays keep their colour, they are the neon
-        if (m.blending === 2) continue;
-      }
-      done.add(m);
-      n++;
-      const c = m.color;
-      const L = luminance(c.r, c.g, c.b);
-      const t = Math.min(NEON.baseMax, NEON.baseMin + L * 0.11);
-      c.setRGB(NEON.base[0] * t, NEON.base[1] * t, NEON.base[2] * t);
-      if (m.emissive) {
-        const e = m.emissive;
-        const eL = luminance(e.r, e.g, e.b);
-        if (eL > 0.02) {
-          const k = Math.min(1, eL * NEON.litGain);
-          e.setRGB(NEON.lit[0] * k, NEON.lit[1] * k, NEON.lit[2] * k);
-          m.emissiveIntensity = Math.min(m.emissiveIntensity || 1, 1.15);
-        } else {
-          e.setRGB(0, 0, 0);
-        }
-      }
-      m.needsUpdate = true;
-    }
-  });
-  return n;
-}
-
-const SKY = {
-  hor: [0.06, 0.10, 0.20],
-  mid: [0.10, 0.07, 0.22],
-  topc: [0.015, 0.02, 0.045],
+const NIGHT = {
+  gain: 0.34,
+  lift: [0.020, 0.028, 0.062],
 };
 
 function neonSky() {
@@ -233,11 +187,13 @@ function neonSky() {
     if (!m || !m.uniforms || !m.uniforms.hor || !m.uniforms.topc) return;
     for (const key of ['hor', 'mid', 'topc']) {
       const u = m.uniforms[key];
-      if (!u || !u.value) continue;
+      if (!u || !u.value || u.__nightDone) continue;
       const v = u.value;
-      const c = SKY[key];
-      if (typeof v.setRGB === 'function') v.setRGB(c[0], c[1], c[2]);
-      else if (typeof v.set === 'function') v.set(c[0], c[1], c[2]);
+      const r = v.r * NIGHT.gain + NIGHT.lift[0];
+      const g = v.g * NIGHT.gain + NIGHT.lift[1];
+      const b = v.b * NIGHT.gain + NIGHT.lift[2];
+      if (typeof v.setRGB === 'function') v.setRGB(r, g, b);
+      u.__nightDone = true;
     }
   });
 }
@@ -250,8 +206,9 @@ function neoniseCity() {
     if (!group && o.name && String(o.name).indexOf('city-') === 0) group = o;
   });
   if (!group) return;
-  const n = neonise(group);
+  const w = calmWindows(group);
   neonSky();
+  if (w) console.log('[neon-edges] windows calmed on ' + w + ' instanced sets');
   if (!dbg.__neonCity) {
     dbg.__neonCity = true;
     console.log('[neon-edges] city normalised to the neon palette (' + n + ' materials)');
@@ -263,13 +220,64 @@ function hookCity() {
     const orig = window.__swapCity;
     const wrapped = function () {
       const g = orig.apply(this, arguments);
-      try { neonise(g); neonSky(); } catch (e) { console.log('[neon-edges] ' + e.message); }
+      try { calmWindows(g); neonSky(); } catch (e) { console.log('[neon-edges] ' + e.message); }
       return g;
     };
     wrapped.__neonWrapped = true;
     window.__swapCity = wrapped;
   }
   neoniseCity();
+}
+
+/* ------------------------------------------------------------------
+   Calm windows.
+   ------------------------------------------------------------------
+   He asked for the lit windows to be quiet and elegant rather than
+   random and many ("بس بهدوء وشياكه", "مش عشوائيه وكتير"), with every
+   window a different size. The era builders fill whole facades, so the
+   module thins them: on every instanced lit element it keeps a
+   deterministic ~45 %, gives each kept one its own scale, and leaves
+   uneven gaps. Same seed every time, so a level looks the same on every
+   load and the two sides of a street do not match each other.
+*/
+function hash32(n) {
+  let x = (n * 2654435761) >>> 0;
+  x ^= x >>> 15; x = Math.imul(x, 2246822507) >>> 0;
+  x ^= x >>> 13; x = Math.imul(x, 3266489909) >>> 0;
+  return (x ^ (x >>> 16)) >>> 0;
+}
+
+function calmWindows(root) {
+  if (!root || !root.traverse) return 0;
+  let touched = 0;
+  root.traverse((o) => {
+    if (!o.isInstancedMesh || o.userData.__calmed) return;
+    const m = o.material;
+    if (!m || !m.emissive) return;
+    if (m.emissive.r + m.emissive.g + m.emissive.b < 0.15) return;
+    const count = o.count;
+    if (count < 8) return;
+
+    const a = o.instanceMatrix.array;
+    let k = 0;
+    for (let i = 0; i < count; i++) {
+      const h = hash32(i + 1);
+      if (h % 100 >= 45) continue;
+      const s = 0.72 + ((h >>> 8) % 100) / 100 * 0.56;   // 0.72 .. 1.28
+      const src = i * 16;
+      const dst = k * 16;
+      for (let j = 0; j < 16; j++) a[dst + j] = a[src + j];
+      a[dst + 0] *= s; a[dst + 1] *= s; a[dst + 2] *= s;
+      a[dst + 4] *= s; a[dst + 5] *= s; a[dst + 6] *= s;
+      a[dst + 8] *= s; a[dst + 9] *= s; a[dst + 10] *= s;
+      k++;
+    }
+    o.count = k;
+    o.instanceMatrix.needsUpdate = true;
+    o.userData.__calmed = true;
+    touched++;
+  });
+  return touched;
 }
 
 function findQuad(composer) {
