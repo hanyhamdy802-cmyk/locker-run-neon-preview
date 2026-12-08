@@ -1217,6 +1217,10 @@ const RIDER_SCALE = 1.47, DECK_TOP = .156 / RIDER_SCALE, MODEL_BYTES = 13316320;
 /* main 01:31 (owner: keep the swap to one change): the player mesh is this one file. Drop a new rigged GLB at
    public/models/player.glb and nothing else in the build has to change - the loader, the material rig, the scale,
    the feet-on-road calibration and the clip picker all work off whatever is in it. */
+const RUN_REF_SPEED = 14; /* main 02:45: the ground speed the authored run cycle was shot at. The cycle's rate is now a
+   continuous function of ground speed (S.speed / RUN_REF_SPEED) with no threshold and no step, so the legs follow the
+   speed from the first frame of the acceleration ramp instead of sliding at a fixed cadence. The two-cycle jog/sprint
+   blend is the long half and waits for the character agent's file; this is the driver it will plug into. */
 const PLAYER_MODEL = './models/player.glb', PLAYER_CLIP = /run/i, PLAYER_FALLBACK_CLIP = /walk|idle/i;
 const avatar = new THREE.Group(); avatar.scale.setScalar(RIDER_SCALE); player.add(avatar);
 const boardMat = new THREE.MeshStandardMaterial({ color: 0x8a8f9c, roughness: .5, metalness: .2 });
@@ -1731,7 +1735,7 @@ function update(dt) {
   if (S.shake > 0) S.shake -= dt;
   if (pts) {
     const f = sample(S.s), p = f.p.clone().addScaledVector(f.R, S.x).addScaledVector(f.U, S.y);
-    player.position.copy(p); groundPlane.position.x = p.x; groundPlane.position.z = p.z; orient(player, f); if (window.__neonRunner) window.__neonRunner.update(dt, S.speed, S.slide > 0); if (window.__runMode) { window.__runMode.mixer.update(dt); } else if (window.__rig) {
+    player.position.copy(p); groundPlane.position.x = p.x; groundPlane.position.z = p.z; orient(player, f); if (window.__neonRunner) window.__neonRunner.update(dt, S.speed, S.slide > 0); if (window.__runMode) { const rate = Math.max(.12, S.speed / RUN_REF_SPEED); window.__runRate = rate; window.__runMode.mixer.update(dt * rate); } /* speed-driven, continuous: no threshold, no step (main 02:45) */ else if (window.__rig) {
       /* the procedural rig owns the body; the game owns the board and the camera. Pose comes from gameplay state. */
       const Rg = window.__rig;
       if (S.over) S.overT = (S.overT || 0) + dt; else S.overT = 0;
