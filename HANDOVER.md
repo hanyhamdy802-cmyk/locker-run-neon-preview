@@ -107,6 +107,11 @@ stride longer, knee higher, arms closed and driving.
 - between them: a cross-fade across a BAND of speed, not a switch at one value; band wide enough that he passes
   through it over about a second of play, so it cannot pop
 - arms ride the same clock as the legs
+- THE DRIVER IS ONE CONTINUOUS FUNCTION OF GROUND SPEED WITH NO STEP IN IT, and it must be right on the RAMP, not
+  only at top speed: he watches the first ten seconds, where the legs must speed up continuously from the first
+  frame. Legs that sit on the jog rate until a threshold and then jump to the sprint are exactly the defect he is
+  describing. Blend band wide enough to pass through in about a second of play.
+- test on the ramp: from a standing start, foot must not slide at any point during the acceleration
 Build the blend HOOK now and leave it. Do not build the blend against the current single-cycle export; the
 character agent is authoring both cycles on the same rig with the same contact convention.
 Tests that need no opinion: (1) mark where the planted foot touches the deck and check it does not travel with the
