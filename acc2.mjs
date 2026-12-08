@@ -1,0 +1,15 @@
+import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'fs';import path from 'path';
+const miss=[];const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0];const p=path.join('dist',u==='/'?'index.html':u);try{const d=fs.readFileSync(p);r.setHeader('content-type',p.endsWith('.js')?'text/javascript':p.endsWith('.glb')?'model/gltf-binary':p.endsWith('.css')?'text/css':'text/html');r.end(d)}catch{miss.push(u);r.statusCode=404;r.end()}}).listen(4252);
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage'],headless:true});
+const pg=await b.newPage();await pg.setViewport({width:390,height:844,deviceScaleFactor:1});
+const errs=[],warns=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error')errs.push(m.text());if(m.type()==='warning')warns.push(m.text())});
+pg.on('response',r=>{if(r.status()>=400)miss.push(r.status()+' '+r.url())});
+await pg.goto('http://localhost:4252/',{waitUntil:'load'});
+await pg.waitForFunction(()=>window.__g,{timeout:60000});await pg.waitForFunction(()=>window.__rider||window.__avatar,{timeout:60000});
+await pg.click('#go');await new Promise(r=>setTimeout(r,900));
+const r=await pg.evaluate(()=>{const g=window.__g,S=g.S;S.invul=0;S.pu.shield=0;S.boostT=0;for(let i=0;i<36;i++)g.step(1/60);
+ const st={s:+S.s.toFixed(1),run:S.run,over:S.over,coins:S.coins,speed:+S.speed.toFixed(1)};
+ S.y=.9;S.vy=6;for(let i=0;i<8;i++)g.step(1/60);st.jumpY=+S.y.toFixed(2);return st});
+console.log('R'+JSON.stringify(r));
+await pg.screenshot({path:'/downloads/v6-jump2.png'});
+console.log(JSON.stringify({errs,warns,miss}));await b.close();srv.close();process.exit(0);

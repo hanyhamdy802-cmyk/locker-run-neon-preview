@@ -1,0 +1,127 @@
+{
+ "name": "gameplayTests_L1",
+ "date": "2026-12-06T22:05:41.751Z",
+ "meta": {
+  "ms": 6128,
+  "safe": [
+   {
+    "seed": 100,
+    "died": false,
+    "cause": null,
+    "inst": null,
+    "dist": 835,
+    "secs": 60,
+    "coins": 25
+   },
+   {
+    "seed": 101,
+    "died": true,
+    "cause": "pit@lane-1 d=1.8m speed=14.0 y=0.00 slide=false",
+    "inst": {
+     "group": "pit@-1",
+     "freeLanesAtObstacle": [
+      -1,
+      0,
+      1
+     ],
+     "laneTwoSecondsBefore": -1,
+     "freeLaneAvailable2sBefore": true,
+     "lateralMetersNeeded2sBefore": 0,
+     "botLookaheadM": 16.8,
+     "reactionSecAtBotLookahead": 1.2,
+     "speed": 14,
+     "level": 1
+    },
+    "dist": 217,
+    "secs": 16,
+    "coins": 29
+   },
+   {
+    "seed": 102,
+    "died": false,
+    "cause": null,
+    "inst": null,
+    "dist": 835,
+    "secs": 60,
+    "coins": 52
+   }
+  ],
+  "naive": [
+   {
+    "died": true,
+    "dist": 180,
+    "nearestObstacleM": 0.9
+   },
+   {
+    "died": true,
+    "dist": 180,
+    "nearestObstacleM": 0.9
+   },
+   {
+    "died": true,
+    "dist": 180,
+    "nearestObstacleM": 0.9
+   },
+   {
+    "died": true,
+    "dist": 180,
+    "nearestObstacleM": 0.9
+   },
+   {
+    "died": true,
+    "dist": 180,
+    "nearestObstacleM": 0.9
+   },
+   {
+    "died": true,
+    "dist": 180,
+    "nearestObstacleM": 0.9
+   },
+   {
+    "died": true,
+    "dist": 180,
+    "nearestObstacleM": 0.9
+   },
+   {
+    "died": true,
+    "dist": 180,
+    "nearestObstacleM": 0.9
+   }
+  ],
+  "commit": "8a6f7cb"
+ },
+ "rows": [
+  {
+   "suite": "gameplayTests",
+   "name": "L1_safeBot_never_dies",
+   "threshold": "0 deaths",
+   "worst": "1 of 3 runs died (136 s played, deaths: 101 at 217m pit@lane-1 d=1.8m speed=14.0 y=0.00 slide=false)",
+   "status": "FAIL",
+   "note": "spec: 100 runs x 300 s per level = 30000 s; executed 136 s"
+  },
+  {
+   "suite": "gameplayTests",
+   "name": "L1_runs_executed",
+   "threshold": "spec: 100 runs x 300 s",
+   "worst": "3 runs x 60 s",
+   "status": "FAIL",
+   "note": "reduced run on 1 CPU"
+  },
+  {
+   "suite": "gameplayTests",
+   "name": "L1_naiveBot_must_die",
+   "threshold": "all 8 runs die within 90 s",
+   "worst": "8 of 8 died (dist 180,180,180,180,180,180,180,180)",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "gameplayTests",
+   "name": "L1_naiveBot_dies_at_obstacle",
+   "threshold": "death within 3 m of an obstacle",
+   "worst": "8 of 8",
+   "status": "PASS",
+   "note": ""
+  }
+ ]
+}

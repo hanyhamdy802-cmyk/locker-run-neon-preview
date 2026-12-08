@@ -1,0 +1,17 @@
+{
+ "name": "bannerTests",
+ "date": "2026-12-06T22:02:16.732Z",
+ "meta": {
+  "commit": "8a6f7cb"
+ },
+ "rows": [
+  {
+   "suite": "bannerTests",
+   "name": "banner_roadCoverage",
+   "threshold": "banner covers 0% of the visible road samples while running (feel review 21:21)",
+   "worst": "worst 0% over seeds 7:0% 11:0% 23:0%; banner rect [0,214,360,268] of 360,640; on screen 0s (shown at run start and every level change, so it appears while the player is moving)",
+   "status": "PASS",
+   "note": ""
+  }
+ ]
+}

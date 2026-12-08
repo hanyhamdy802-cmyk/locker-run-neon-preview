@@ -1,0 +1,10 @@
+import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'fs';import path from 'path';
+const out=process.argv[2]||'rider-a';
+const s=http.createServer((q,r)=>{const p=path.join('dist',q.url==='/'?'index.html':q.url.split('?')[0]);try{const d=fs.readFileSync(p);r.setHeader('content-type',p.endsWith('.js')?'text/javascript':'text/html');r.end(d)}catch{r.statusCode=404;r.end()}}).listen(4188);
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'],headless:true});
+const pg=await b.newPage();await pg.setViewport({width:390,height:780,deviceScaleFactor:2});const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+await pg.goto('http://localhost:4188/',{waitUntil:'load'});await pg.waitForFunction(()=>window.__rider,{timeout:60000});
+const pre=process.argv[3]||'';
+await pg.evaluate((pre)=>{const g=window.__g,S=g.S;g.startRun(12345,0);S.run=true;document.getElementById('hud').classList.remove('hidden');for(let i=0;i<150;i++){S.invul=999;g.upd(1/60)}S.invul=0;S.boostT=0;S.pu.shield=0;if(pre)eval(pre);g.upd(0.0001);g.render()},pre);
+await new Promise(r=>setTimeout(r,300));
+await pg.screenshot({path:'/downloads/'+out+'.png',clip:{x:95,y:400,width:200,height:230}});console.log(errs);await b.close();s.close();

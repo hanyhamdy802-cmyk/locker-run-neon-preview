@@ -1,0 +1,90 @@
+{
+ "name": "streamTests",
+ "date": "2026-12-06T22:45:54.275Z",
+ "meta": {
+  "label": "9.33 sim-min, 33601 frames at dt 1/60, seed 7, render every 300th frame, rebase threshold 5000 (spec), 13977 m travelled, level reached 6, STOPPED EARLY by time cap",
+  "commit": "262cea7+dirty"
+ },
+ "rows": [
+  {
+   "suite": "streamTests",
+   "name": "S1_roadAheadEveryFrame",
+   "threshold": "no frame without a road mesh under/ahead of the player",
+   "worst": "33601 frames without mesh ahead; farthest nearest-vertex-ahead 1000000000.00 m; 9.33 sim-min, 33601 frames at dt 1/60, seed 7, render every 300th frame, rebase threshold 5000 (spec), 13977 m travelled, level reached 6, STOPPED EARLY by time cap",
+   "status": "FAIL",
+   "note": ""
+  },
+  {
+   "suite": "streamTests",
+   "name": "S2_maxPositionJump",
+   "threshold": "per frame: world jump <= path step x1.03 + lane/height change + 5 mm",
+   "worst": "max jump 0.8867 m; worst excess over allowance -0.0057 m {\"frame\":17561,\"s\":5499.7,\"jump\":0.4456,\"allow\":0.4513,\"speed\":26,\"nearReb\":false}; 9.33 sim-min, 33601 frames at dt 1/60, seed 7, render every 300th frame, rebase threshold 5000 (spec), 13977 m travelled, level reached 6, STOPPED EARLY by time cap",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "streamTests",
+   "name": "S3_rebaseFiresOncePerCrossing",
+   "threshold": "rebase fires at 5000 units, once per crossing (n=1 per frame), offset recorded",
+   "worst": "0 rebases at s=[]; 9.33 sim-min, 33601 frames at dt 1/60, seed 7, render every 300th frame, rebase threshold 5000 (spec), 13977 m travelled, level reached 6, STOPPED EARLY by time cap",
+   "status": "FAIL",
+   "note": ""
+  },
+  {
+   "suite": "streamTests",
+   "name": "S3b_rebaseContinuity",
+   "threshold": "player world position across the rebase frame: jump <= allowance (same rule as S2), and the rebase happened",
+   "worst": "0 rebases; max jump on a rebase frame 0.0000 m, worst excess over allowance n/a; threshold 5000 (spec)",
+   "status": "FAIL",
+   "note": ""
+  },
+  {
+   "suite": "streamTests",
+   "name": "S3c_rebaseDirectContinuity",
+   "threshold": "player position before vs after a forced rebase() with dt=0 (player not moving), difference < 1 mm, and camera-to-player offset unchanged < 1 mm",
+   "worst": "5 forced rebases; player diff mm [0,0,0,0,0]; camera-relative diff mm [0,0,0,0,0]; shifts m [2853.5,139.1,111.6,72.7,324]; 9.33 sim-min, 33601 frames at dt 1/60, seed 7, render every 300th frame, rebase threshold 5000 (spec), 13977 m travelled, level reached 6, STOPPED EARLY by time cap",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "streamTests",
+   "name": "S4_lookaheadHeld",
+   "threshold": "contiguous road ahead of the player >= 400 m on every frame after the first 5",
+   "worst": "min 360.0 m, max 400.0 m, 33595 frames short; 9.33 sim-min, 33601 frames at dt 1/60, seed 7, render every 300th frame, rebase threshold 5000 (spec), 13977 m travelled, level reached 6, STOPPED EARLY by time cap",
+   "status": "FAIL",
+   "note": ""
+  },
+  {
+   "suite": "streamTests",
+   "name": "S5_retainBehind",
+   "threshold": "contiguous road kept >= 60 m behind the player",
+   "worst": "min 0.1 m; 9.33 sim-min, 33601 frames at dt 1/60, seed 7, render every 300th frame, rebase threshold 5000 (spec), 13977 m travelled, level reached 6, STOPPED EARLY by time cap",
+   "status": "FAIL",
+   "note": ""
+  },
+  {
+   "suite": "streamTests",
+   "name": "S6_zeroAllocAfterWarmup",
+   "threshold": "no new geometry/material objects in the scene after warm-up (frame 1800 = 30 s)",
+   "worst": "first new objects [\"1919:G:PlaneGeometry:4\",\"1919:M:MeshBasicMaterial:ffffff:t\",\"1919:G:PlaneGeometry:4\",\"1919:M:MeshBasicMaterial:ffffff:\",\"1919:G:PlaneGeometry:4\",\"1919:M:MeshBasicMaterial:ffffff:\"]; growth events by source {\"gantry0\":1,\"gantry1\":1,\"gantry2\":2} (bounded: bake buffers per material x level count, named); pool creations/regrows 274 at warm-up -> 3592 at end; 655 new non-pooled geometry + any new material uuids over 31801 frames; first at [{\"frame\":1919,\"s\":440,\"n\":10},{\"frame\":2776,\"s\":640,\"n\":1},{\"frame\":3619,\"s\":840,\"n\":5},{\"frame\":4396,\"s\":1040,\"n\":1},{\"frame\":4537,\"s\":1080,\"n\":4},{\"frame\":4678,\"s\":1120,\"n\":2},{\"frame\":4819,\"s\":1160,\"n\":44},{\"frame\":5102,\"s\":1240,\"n\":2}]; renderer geometries peak 279, final 249, at warm-up 161",
+   "status": "FAIL",
+   "note": ""
+  },
+  {
+   "suite": "streamTests",
+   "name": "S7_moversFollowAfterRebase",
+   "threshold": "every mover mesh stays within 180 m of the player",
+   "worst": "0 frame-hits lost null",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "streamTests",
+   "name": "S8_noRenderFreezeOver100ms",
+   "threshold": "no render call > 100 ms during the run (software GL here, not a device number)",
+   "worst": "7 renders over 100 ms, slowest 20988 ms first {\"frame\":0,\"s\":0,\"ms\":763} (frame 0 = first render, shader compile on software GL, not a random stall), slowest {\"frame\":30900,\"s\":12098,\"ms\":20988}; 9.33 sim-min, 33601 frames at dt 1/60, seed 7, render every 300th frame, rebase threshold 5000 (spec), 13977 m travelled, level reached 6, STOPPED EARLY by time cap",
+   "status": "FAIL",
+   "note": ""
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'fs';import path from 'path';
+const PORT=5243, ROOT=path.resolve('dist');
+const M={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.glb':'model/gltf-binary'};
+const srv=http.createServer((q,r)=>{let p=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]));if(p.endsWith('/'))p+='index.html';if(!fs.existsSync(p)||fs.statSync(p).isDirectory()){r.writeHead(404);return r.end('x');}r.writeHead(200,{'Content-Type':M[path.extname(p)]||'application/octet-stream'});fs.createReadStream(p).pipe(r);}).listen(PORT);
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+const pg=await b.newPage(); await pg.setViewport({width:390,height:844,deviceScaleFactor:1,hasTouch:true,isMobile:true});
+await pg.goto('http://localhost:'+PORT+'/?test=1',{waitUntil:'load'});
+await pg.waitForFunction(()=>window.__g && window.__avatar && window.__avatar.ready,{timeout:60000});
+await new Promise(r=>setTimeout(r,2000));
+await pg.evaluate(()=>{ const g=window.__g; g.startRun(10101); });
+let t0=Date.now(); for(let i=0;i<10;i++) await pg.evaluate(()=>{window.__g.upd(1/60);window.__g.render();}); const tRender=(Date.now()-t0)/10;
+t0=Date.now(); for(let i=0;i<10;i++) await pg.screenshot({type:'jpeg',quality:85}); const tShotJ=(Date.now()-t0)/10;
+t0=Date.now(); for(let i=0;i<5;i++) await pg.screenshot({type:'png'}); const tShotP=(Date.now()-t0)/5;
+console.log(JSON.stringify({msPerSimPlusRender:tRender, msPerJpegShot:tShotJ, msPerPngShot:tShotP}));
+await b.close(); srv.close(); process.exit(0);

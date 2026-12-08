@@ -1,0 +1,12 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ protocolTimeout: 900000, executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const p = await b.newPage(); await p.setViewport({ width: 450, height: 800 });
+p.on('pageerror', e => console.log('ERR', e.message, (e.stack || '').split('\n').slice(0, 4).join(' | ')));
+await p.goto('http://127.0.0.1:8099/', { waitUntil: 'load' });
+await new Promise(r => setTimeout(r, 800));
+console.log('before', await p.evaluate(() => JSON.stringify({ perf: window.__g.perf(), bootHidden: document.getElementById('boot').classList.contains('hidden') })));
+const t0 = Date.now();
+await p.evaluate(() => document.getElementById('go').click());
+await new Promise(r => setTimeout(r, 12000));
+console.log('after', Date.now() - t0, 'ms', await p.evaluate(() => JSON.stringify({ perf: window.__g.perf(), bootHidden: document.getElementById('boot').classList.contains('hidden'), run: window.__g.S.run, s: Math.round(window.__g.S.s) })));
+await b.close();

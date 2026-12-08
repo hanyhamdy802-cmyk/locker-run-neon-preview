@@ -1,0 +1,24 @@
+import { open } from './lib.mjs';
+const { b, p } = await open({ w: 390, h: 844, dpr: 2, mobile: true, touch: true, notest: true });
+const cdp = await p.createCDPSession(); await cdp.send('Network.enable'); await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+const reqs = new Map(); let total = 0, n = 0;
+cdp.on('Network.responseReceived', e => reqs.set(e.requestId, { url: e.response.url, enc: e.response.encodedDataLength || 0 }));
+cdp.on('Network.loadingFinished', e => { const r = reqs.get(e.requestId); if (r) { r.bytes = e.encodedDataLength; total += e.encodedDataLength; n++; } });
+const t0 = Date.now();
+await p.reload({ waitUntil: 'load', timeout: 180000 });
+await p.waitForFunction(() => window.__g, { timeout: 180000 });
+const atG = { bytes: total, requests: n, ms: Date.now() - t0 };
+await p.click('#go');
+await p.waitForFunction(() => window.__g.S && window.__g.S.run, { timeout: 180000 });
+const atPlay = { bytes: total, requests: n, ms: Date.now() - t0 };
+const bar0 = await p.evaluate(() => { const i = document.getElementById('bootBar'), c = document.getElementById('bootPct'); return { w: i ? i.style.width : null, txt: c ? c.textContent : null, bootHidden: document.getElementById('boot').classList.contains('hidden') }; });
+await p.screenshot({ path: '/downloads/ff_before_avatar.png' });
+let avatarMs = null; try { await p.waitForFunction(() => window.__avatar && window.__avatar.ready, { timeout: 120000 }); avatarMs = Date.now() - t0; } catch { }
+const after = await p.evaluate(() => { const g = __g; const body = g.player.children.find(o => o.type === 'Group' && o.visible === false); return { avatarReady: !!(window.__avatar && window.__avatar.ready), fallbackHidden: g.player.children.filter(o => o.type === 'Group' && !o.visible).length, modelPresent: !!document.querySelector('canvas'), bytesNow: null }; });
+await p.screenshot({ path: '/downloads/ff_after_avatar.png' });
+console.log('AT_G', JSON.stringify(atG));
+console.log('AT_PLAY', JSON.stringify(atPlay));
+console.log('BAR_AT_PLAY', JSON.stringify(bar0));
+console.log('AVATAR_MS', avatarMs, JSON.stringify(after));
+console.log('TOP', JSON.stringify([...reqs.values()].filter(r => r.bytes).sort((a, c) => c.bytes - a.bytes).slice(0, 4).map(r => ({ u: r.url.replace('http://127.0.0.1:8099', ''), b: r.bytes }))));
+await b.close();

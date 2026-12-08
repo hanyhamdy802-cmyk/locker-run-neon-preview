@@ -1,0 +1,13 @@
+import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'fs';import path from 'path';
+const PORT=4950;
+const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0];const p=path.join('dist',u==='/'?'index.html':u);try{const d=fs.readFileSync(p);r.setHeader('content-type',p.endsWith('.js')?'text/javascript':p.endsWith('.glb')?'model/gltf-binary':p.endsWith('.css')?'text/css':'text/html');r.end(d)}catch{r.statusCode=404;r.end()}}).listen(PORT);
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage'],headless:true});
+const pg=await b.newPage();await pg.setViewport({width:240,height:460,deviceScaleFactor:1});
+await pg.goto('http://localhost:'+PORT+'/?test=1',{waitUntil:'load'});
+await pg.waitForFunction(()=>window.__rider,{timeout:60000});
+const o=await pg.evaluate(()=>{const R=window.__rider,mats=[],bones=[],meshes=[];
+ R.avatar.traverse(o=>{ if(o.isBone&&/Spine|Chest|Hips|Neck/i.test(o.name)) bones.push(o.name);
+  if(o.isMesh){ const m=o.material; meshes.push({mesh:o.name,mat:m.name||'-',color:m.color?'#'+m.color.getHexString():'-',map:!!m.map,rough:m.roughness,metal:m.metalness,verts:o.geometry.attributes.position.count});
+   if(mats.indexOf(m.name)<0)mats.push(m.name);} });
+ return {meshes:mats.length+':'+JSON.stringify(mats),bones:JSON.stringify(bones),list:JSON.stringify(meshes)};});
+console.log(o.meshes);console.log(o.bones);console.log(o.list);await b.close();srv.close();process.exit(0);

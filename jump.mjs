@@ -1,0 +1,13 @@
+import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'fs';import path from 'path';
+const s=http.createServer((q,r)=>{const p=path.join('dist',q.url==='/'?'index.html':q.url.split('?')[0]);try{const d=fs.readFileSync(p);r.setHeader('content-type',p.endsWith('.js')?'text/javascript':'text/html');r.end(d)}catch{r.statusCode=404;r.end()}}).listen(4183);
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'],headless:true});
+const pg=await b.newPage();await pg.setViewport({width:390,height:780});const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+await pg.goto('http://localhost:4183/',{waitUntil:'load'});await pg.waitForFunction(()=>window.__rider,{timeout:60000});
+const info=()=>pg.evaluate(()=>{const m=window.__rider.mixer;return m._actions.map(a=>({n:a._clip.name,w:+a.getEffectiveWeight().toFixed(2),t:+a.time.toFixed(2),ts:+a.getEffectiveTimeScale().toFixed(2)}))});
+await pg.evaluate(()=>{const g=window.__g,S=g.S;g.startRun(12345,0);S.run=true;S.invul=999;S.shield=0;for(let i=0;i<120;i++)g.upd(1/60);});
+console.log('ground',JSON.stringify(await info()));
+await pg.evaluate(()=>{const g=window.__g,S=g.S;S.vy=10.6;S.invul=999;for(let i=0;i<22;i++)g.upd(1/60);});
+console.log('air',JSON.stringify(await info()));
+await new Promise(r=>setTimeout(r,300));await pg.screenshot({path:'/downloads/jump-air.png'});
+await pg.evaluate(()=>{const g=window.__g,S=g.S;S.invul=999;for(let i=0;i<40;i++)g.upd(1/60);});
+console.log('landed',JSON.stringify(await info()));console.log('errs',errs);await b.close();s.close();

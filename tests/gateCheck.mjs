@@ -1,0 +1,17 @@
+import { open } from './lib.mjs';
+const { b, p } = await open({ w: 390, h: 844, dpr: 2, mobile: true, touch: true, notest: true });
+const cdp = await p.createCDPSession(); await cdp.send('Network.enable'); await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+const reqs = new Map(); let total = 0, n = 0;
+cdp.on('Network.responseReceived', e => reqs.set(e.requestId, { url: e.response.url }));
+cdp.on('Network.loadingFinished', e => { const r = reqs.get(e.requestId); if (r) { r.bytes = e.encodedDataLength; total += e.encodedDataLength; n++; } });
+await p.waitForFunction(() => window.__g, { timeout: 180000 });
+await p.click('#go');
+const barMid = await p.evaluate(() => { const i = document.getElementById('bootBar'), c = document.getElementById('bootPct'), bo = document.getElementById('boot'); return { w: i ? i.style.width : null, txt: c ? c.textContent : null, bootVisible: !bo.classList.contains('hidden'), running: !!__g.S.run }; });
+await p.waitForFunction(() => window.__g.S && window.__g.S.run, { timeout: 180000 });
+const at = await p.evaluate(() => { const g = __g; return { avatarReady: !!(window.__avatar && window.__avatar.ready), fallbackVisible: !!g.rider.body.visible, modelVisible: !!(g.rider.lean() && g.rider.lean().visible), barTxt: document.getElementById('bootPct').textContent }; });
+const snap = { bytes: total, requests: n };
+await p.screenshot({ path: '/downloads/gate_play.png', type: 'jpeg', quality: 92 });
+console.log('BAR_DURING', JSON.stringify(barMid));
+console.log('AT_PLAY', JSON.stringify(at), JSON.stringify(snap));
+console.log('TOP', JSON.stringify([...reqs.values()].filter(r => r.bytes).sort((a, c) => c.bytes - a.bytes).slice(0, 4).map(r => ({ u: r.url.replace('http://127.0.0.1:8099', ''), b: r.bytes }))));
+await b.close();

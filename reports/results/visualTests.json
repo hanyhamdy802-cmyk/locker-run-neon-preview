@@ -1,0 +1,73 @@
+{
+ "name": "visualTests",
+ "date": "2026-12-06T22:48:53.858Z",
+ "meta": {
+  "commit": "d99453f"
+ },
+ "rows": [
+  {
+   "suite": "visualTests",
+   "name": "straight_4views",
+   "threshold": "4 screenshots (entry, exit, inside, outside)",
+   "worst": "captured seed 1, run 404-456 m",
+   "status": "MANUAL",
+   "note": "MANUAL: review checklist (gaps, floating supports, textures, obstacle colours) not automated"
+  },
+  {
+   "suite": "visualTests",
+   "name": "curve_4views",
+   "threshold": "4 screenshots (entry, exit, inside, outside)",
+   "worst": "captured seed 1, run 316-402 m",
+   "status": "MANUAL",
+   "note": "MANUAL: review checklist (gaps, floating supports, textures, obstacle colours) not automated"
+  },
+  {
+   "suite": "visualTests",
+   "name": "hill_4views",
+   "threshold": "4 screenshots (entry, exit, inside, outside)",
+   "worst": "captured seed 1, run 242-314 m",
+   "status": "MANUAL",
+   "note": "MANUAL: review checklist (gaps, floating supports, textures, obstacle colours) not automated"
+  },
+  {
+   "suite": "visualTests",
+   "name": "esse_4views",
+   "threshold": "4 screenshots (entry, exit, inside, outside)",
+   "worst": "captured seed 1, run 1068-1168 m",
+   "status": "MANUAL",
+   "note": "MANUAL: review checklist (gaps, floating supports, textures, obstacle colours) not automated"
+  },
+  {
+   "suite": "visualTests",
+   "name": "ramp_4views",
+   "threshold": "4 screenshots (entry, exit, inside, outside)",
+   "worst": "captured seed 1, run 984-1066 m",
+   "status": "MANUAL",
+   "note": "MANUAL: review checklist (gaps, floating supports, textures, obstacle colours) not automated"
+  },
+  {
+   "suite": "visualTests",
+   "name": "sweeper_4views",
+   "threshold": "4 screenshots (entry, exit, inside, outside)",
+   "worst": "captured seed 1, run 5222-5342 m",
+   "status": "MANUAL",
+   "note": "MANUAL: review checklist (gaps, floating supports, textures, obstacle colours) not automated"
+  },
+  {
+   "suite": "visualTests",
+   "name": "spiral_4views",
+   "threshold": "4 screenshots (entry, exit, inside, outside)",
+   "worst": "captured seed 1, run 8058-8236 m",
+   "status": "MANUAL",
+   "note": "MANUAL: review checklist (gaps, floating supports, textures, obstacle colours) not automated"
+  },
+  {
+   "suite": "visualTests",
+   "name": "loop_4views",
+   "threshold": "4 screenshots (entry, exit, inside, outside)",
+   "worst": "captured seed 1, run 9376-9678 m",
+   "status": "MANUAL",
+   "note": "MANUAL: review checklist (gaps, floating supports, textures, obstacle colours) not automated"
+  }
+ ]
+}

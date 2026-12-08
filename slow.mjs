@@ -1,0 +1,11 @@
+import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'fs';import zlib from 'zlib';import path from 'path';
+const s=http.createServer((q,r)=>{const p=path.join('dist',q.url==='/'?'index.html':q.url.split('?')[0]);try{const d=fs.readFileSync(p);r.setHeader('content-type',p.endsWith('.js')?'text/javascript':p.endsWith('.glb')?'model/gltf-binary':'text/html');if(p.endsWith('.js')||p.endsWith('.html')){r.setHeader('content-encoding','gzip');r.end(zlib.gzipSync(d))}else r.end(d)}catch{r.statusCode=404;r.end()}}).listen(4183);
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'],headless:true});
+const pg=await b.newPage();await pg.setViewport({width:390,height:780});const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+const c=await pg.createCDPSession();await c.send('Network.enable');await c.send('Network.emulateNetworkConditions',{offline:false,latency:400,downloadThroughput:50*1024,uploadThroughput:25*1024});
+const tn=Date.now();await pg.goto('http://localhost:4183/',{waitUntil:'load',timeout:60000});console.log('load s',((Date.now()-tn)/1000).toFixed(1));await pg.waitForSelector('#go',{visible:true});
+const t0=Date.now();await pg.click('#go');
+for(let k=0;k<5;k++){await new Promise(r=>setTimeout(r,2500));console.log(k*2.5+2.5,JSON.stringify(await pg.evaluate(()=>[document.getElementById('bootTxt').textContent,document.getElementById('bootBar').style.width])))}await pg.screenshot({path:'/downloads/loading-screen.png'});
+console.log('txt@4s',JSON.stringify(await pg.evaluate(()=>[document.getElementById('bootTxt').textContent,document.getElementById('bootPct').textContent,document.getElementById('boot').classList.contains('hidden')])));
+await pg.waitForFunction(()=>document.getElementById('boot').classList.contains('hidden')&&window.__g&&window.__g.S.run,{timeout:90000,polling:500}).catch(e=>console.log('timeout'));
+console.log('click->play s',((Date.now()-t0)/1000).toFixed(1),'errs',JSON.stringify(errs));await b.close();s.close();

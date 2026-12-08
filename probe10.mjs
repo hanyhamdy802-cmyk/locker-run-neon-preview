@@ -1,0 +1,25 @@
+import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'fs';import path from 'path';
+const PORT=5200, ROOT=path.resolve('dist');
+const M={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.json':'application/json','.glb':'model/gltf-binary'};
+const srv=http.createServer((q,r)=>{let p=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]));if(p.endsWith('/'))p+='index.html';if(!fs.existsSync(p)){r.writeHead(404);return r.end('x');}r.writeHead(200,{'Content-Type':M[path.extname(p)]||'application/octet-stream'});fs.createReadStream(p).pipe(r);}).listen(PORT);
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+const pg=await b.newPage(); await pg.setViewport({width:390,height:844});
+await pg.goto('http://localhost:'+PORT+'/?test=1',{waitUntil:'load'});
+await pg.waitForFunction(()=>window.__g,{timeout:60000});
+await new Promise(r=>setTimeout(r,3000));
+const r=await pg.evaluate(()=>{ const g=window.__g,S=g.S;
+  g.renderer.setSize(120,240,false); g.startRun(777,5010); let n=0; while(S.s<5090 && n++<900){ S.invul=999; S.pu.shield=0; g.step(0.5); }
+  const skies=[]; g.scene.traverse(o=>{ if(o.isMesh && o.material && o.material.uniforms && o.material.uniforms.uTop) skies.push({vis:o.visible, scale:o.scale.x, parent:o.parent&&o.parent.name, py:+o.position.y.toFixed(2), ro:o.renderOrder, fc:o.frustumCulled}); });
+  const ours=g.scene.children.filter(c=>c.isMesh&&c.material&&c.material.uniforms&&c.material.uniforms.hor).map(c=>({vis:c.visible,scale:c.scale.x}));
+  const cv=document.createElement('canvas'); cv.width=390; cv.height=844; const cx=cv.getContext('2d');
+  const sample=()=>{ g.renderer.render(g.scene,g.camera); cx.drawImage(g.renderer.domElement,0,0,390,844); const d=cx.getImageData(350,40,1,1).data; return '#'+[d[0],d[1],d[2]].map(v=>v.toString(16).padStart(2,'0')).join(''); };
+  g.renderer.setSize(390,844,false);
+  const skyMesh=(()=>{ let m=null; g.scene.traverse(o=>{ if(o.isMesh&&o.material&&o.material.uniforms&&o.material.uniforms.uTop) m=o; }); return m; })();
+  const withModule=sample();
+  skyMesh.visible=false; const noneSky=sample();
+  const ourSky=g.scene.children.find(c=>c.isMesh&&c.material&&c.material.uniforms&&c.material.uniforms.hor); ourSky.visible=true; const withOurs=sample();
+  ourSky.visible=false; skyMesh.visible=true;
+  return {withModule, noneSky, withOurs, skies, ours, camY:+g.camera.position.y.toFixed(1)};
+});
+console.log(JSON.stringify(r).slice(0,900));
+await b.close(); srv.close(); process.exit(0);

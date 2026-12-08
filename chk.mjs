@@ -1,0 +1,10 @@
+import puppeteer from 'puppeteer-core';
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const p=await b.newPage(); await p.setViewport({width:400,height:800});
+await p.goto('http://127.0.0.1:8099/?test',{waitUntil:'load'});
+await p.waitForFunction(()=>window.__g,{timeout:60000});
+console.log(JSON.stringify(await p.evaluate(()=>{const g=window.__g;g.startRun(7,0);
+  const mats=new Set(); g.scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.type==='MeshStandardMaterial')mats.add(o.material);});
+  const rm=[...mats].filter(m=>m.emissiveMap)[0];
+  return {level:g.S.level, color:rm&&rm.color.getHexString(), emissive:rm&&rm.emissive.getHexString(), n:mats.size};})));
+await b.close(); process.exit(0);

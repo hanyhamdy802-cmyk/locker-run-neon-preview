@@ -1,0 +1,14 @@
+import { open } from './lib.mjs';
+const L = +process.argv[2] || 4;
+const { b, p } = await open({ q: 'LOW' });
+const at = [0, 1000, 2500, 5000, 8000, 12000][L - 1] + 5;
+const r = await p.evaluate(([a]) => { const g = __g, S = g.S; g.startRun(77, a); S.invul = 999;
+  for (let i = 0; i < 50; i++) { S.invul = 999; g.upd(1 / 60); } g.render();
+  const mats = new Map(), byType = {}; let meshes = 0;
+  g.scene.traverse(o => { if (!o.isMesh) return; meshes++; const m = o.material; const k = (Array.isArray(m) ? 'multi' : (m.uuid)); mats.set(k, (mats.get(k) || 0) + 1); });
+  for (const e of g.entities()) byType[e.type] = (byType[e.type] || 0) + 1;
+  const near = g.entities().filter(e => e.s - S.s < 60).length;
+  return { calls: g.info().calls, tris: g.info().tris, meshes, distinctMats: mats.size, byType, near, chunks: g.chunks().length };
+}, [at]);
+console.log(JSON.stringify(r));
+await b.close();

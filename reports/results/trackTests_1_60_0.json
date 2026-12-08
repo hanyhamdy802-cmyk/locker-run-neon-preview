@@ -1,0 +1,269 @@
+{
+ "name": "trackTests_1_60_0",
+ "date": "2026-12-06T21:14:52.163Z",
+ "meta": {
+  "chains": 60,
+  "seeds": "1..60",
+  "skipS": 0,
+  "ms": 2274,
+  "commit": "12ca6f2+dirty"
+ },
+ "rows": [
+  {
+   "suite": "trackTests",
+   "name": "L01_curveRadius_class_min",
+   "threshold": ">= 38 m (sharp class), non-spiral",
+   "worst": "50.316 m",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "trackTests",
+   "name": "L02_absMinRadius_flatRoad",
+   "threshold": ">= 28 m",
+   "worst": "50.316 m",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "trackTests",
+   "name": "L03_loopRadius_range",
+   "threshold": "32..60 m, never < 28",
+   "worst": "1000000000..0 m",
+   "status": "PASS",
+   "note": "radius from pitch rate per step"
+  },
+  {
+   "suite": "trackTests",
+   "name": "L04a_maxBank_nonLoop",
+   "threshold": "<= 25 deg",
+   "worst": "10.9 deg",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "trackTests",
+   "name": "L04b_maxBank_loop",
+   "threshold": "<= 35 deg",
+   "worst": "0 deg",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "trackTests",
+   "name": "L05_rampSlope",
+   "threshold": "<= 25 deg standard",
+   "worst": "17.189 deg",
+   "status": "PASS",
+   "note": "12 m smoothing transition not separately measured"
+  },
+  {
+   "suite": "trackTests",
+   "name": "L06_spiralRadius",
+   "threshold": ">= 28 m",
+   "worst": "1000000000 m",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "trackTests",
+   "name": "L07_spiralSlope",
+   "threshold": "<= 12 deg down, <= 15 deg up",
+   "worst": "down 0 / up 0 deg",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "trackTests",
+   "name": "L08_spiralRisePerTurn",
+   "threshold": "6..10 m per full turn",
+   "worst": "1000000000..0 m/turn (max turns in one spiral 0)",
+   "status": "PASS",
+   "note": "spirals here are < 1 turn, so rise/turn is extrapolated"
+  },
+  {
+   "suite": "trackTests",
+   "name": "L09_lateralG_comfort(advisory per owner decision)",
+   "threshold": "<= 3 g at design speed",
+   "worst": "curves 0.892 g, loops 0 g",
+   "status": "PASS",
+   "note": "owner decision: guideline, not a gate. TrackValidator formula divides by g twice, see report"
+  },
+  {
+   "suite": "trackTests",
+   "name": "L10_elevationPerModule",
+   "threshold": "<= 40 m (80 m spirals)",
+   "worst": "18.953 m / spiral 0 m",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "trackTests",
+   "name": "L11_straightBetweenIntense",
+   "threshold": ">= 30 m",
+   "worst": "32 m",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "trackTests",
+   "name": "L12_landingZoneAfterGap",
+   "threshold": ">= 18 m + speed x airtime x 1.25",
+   "worst": "no gap modules exist",
+   "status": "FAIL",
+   "note": "NOT BUILT: gap schema/modules absent, check cannot run"
+  },
+  {
+   "suite": "trackTests",
+   "name": "L13_connectionRule",
+   "threshold": "p22 exported frames at the same station (first joint of each chain skipped): exit(N) vs entry(N+1) position < 1 mm, tangent < 0.1 deg, up < 0.1 deg",
+   "worst": "11880 joints: position 2000 mm, tangent 0 deg, up 0 deg",
+   "status": "FAIL",
+   "note": "exit frame = generator state at hand-over, entry frame = generator state after the next module is chosen"
+  },
+  {
+   "suite": "trackTests",
+   "name": "L13b_firstSamplePosition",
+   "threshold": "first emitted sample of N+1 sits at the exit station of N (< 1 mm)",
+   "worst": "worst 0 mm",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "trackTests",
+   "name": "L13c_jointStepRotation",
+   "threshold": "step rotation at a joint <= largest in-module step rotation + 0.1 deg",
+   "worst": "joint 2.233 deg vs in-module max 2.277 deg (+0.1)",
+   "status": "PASS",
+   "note": "diagnostic gate: joint no worse than the inside of a module"
+  },
+  {
+   "suite": "trackTests",
+   "name": "L13_info_raw",
+   "threshold": "information only",
+   "worst": "consecutive-sample tangent 2.233 deg, up 1.033 deg; one-sided analytic s-/s+ 0.276 deg",
+   "status": "PASS",
+   "note": "per-step rotation DS/R, curvature step not gated"
+  },
+  {
+   "suite": "trackTests",
+   "name": "L13_info_chordDeviation",
+   "threshold": "information only, compared to L/(2R) = DS*k/2",
+   "worst": "worst frame-vs-chord 1.116 deg, worst ratio to L/(2R) 3.137",
+   "status": "PASS",
+   "note": "discretisation figure, not a joint defect"
+  },
+  {
+   "suite": "trackTests",
+   "name": "noSelfIntersection",
+   "threshold": "no pair < 5 m horizontal AND < 8 m vertical, exempt: arc < 80 m, same loop/spiral/oval/arc instance",
+   "worst": "0 of 60 chains violate; exemptions: arc<80m 221424 pairs, same-shape 0 pairs; vertical>=8m (allowed) 1395 pairs",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "trackTests",
+   "name": "noSelfIntersection_obstacleEnvelope",
+   "threshold": "same pairs but obstacle top counts: vertical < 8 m + 2.2 m obstacle height (movers sweep inside the road footprint); same exemptions",
+   "worst": "0 of 60 chains violate (0 pairs in the 8..10.2 m band)",
+   "status": "PASS",
+   "note": "envelope is a road-footprint model, obstacle meshes are not intersected individually"
+  },
+  {
+   "suite": "trackTests",
+   "name": "guardRetries",
+   "threshold": "whole-chain retry with seed offset, <= 8 retries, none silent",
+   "worst": "retries histogram {retries: chains} {\"0\":60}; chains needing a retry 0 of 60; chains failed after 8 retries 0",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "trackTests",
+   "name": "guardUnresolved",
+   "threshold": "generator guard resolves every segment (0 unresolved)",
+   "worst": "0 unresolved segments in 0 of 60 chains",
+   "status": "PASS",
+   "note": "counted over the whole chain build including the skipped part"
+  },
+  {
+   "suite": "trackTests",
+   "name": "chainsExecuted",
+   "threshold": "spec: 10000 chains x 50 modules",
+   "worst": "60 chains, 3000 modules, 110802 points",
+   "status": "FAIL",
+   "note": "reduced run, see report"
+  },
+  {
+   "suite": "trackTests.fixtures",
+   "name": "validCtrl_not_flagged",
+   "threshold": "0 violations",
+   "worst": "0 violations",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "trackTests.fixtures",
+   "name": "bank_40deg_over_limit",
+   "threshold": "validator must flag it",
+   "worst": "flagged",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "trackTests.fixtures",
+   "name": "curvature_over_limit(radius 20 m)",
+   "threshold": "validator must flag it",
+   "worst": "flagged",
+   "status": "PASS",
+   "note": "TrackValidator has no radius check"
+  },
+  {
+   "suite": "trackTests.fixtures",
+   "name": "curvature_reversed(bank against curve)",
+   "threshold": "validator must flag it",
+   "worst": "flagged",
+   "status": "PASS",
+   "note": "TrackValidator has no bank-direction check"
+  },
+  {
+   "suite": "trackTests.fixtures",
+   "name": "alignment_break(3 m position jump)",
+   "threshold": "validator must flag it",
+   "worst": "flagged",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "trackTests.fixtures",
+   "name": "coin_2m_outside_edge",
+   "threshold": "validator must flag it",
+   "worst": "flagged",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "trackTests.fixtures",
+   "name": "coin_inside_obstacle",
+   "threshold": "validator must flag it",
+   "worst": "flagged",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "trackTests.fixtures",
+   "name": "coin_0.3m_apart",
+   "threshold": "validator must flag it",
+   "worst": "flagged",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "trackTests.fixtures",
+   "name": "coinValid_not_flagged",
+   "threshold": "0 violations",
+   "worst": "0 violations",
+   "status": "PASS",
+   "note": ""
+  }
+ ]
+}

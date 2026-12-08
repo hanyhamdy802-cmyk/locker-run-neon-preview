@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>LOCKER — معاينة اللاعب</title>
+<style>
+  html,body{margin:0;height:100%;background:#0b0d14;color:#fff;font-family:-apple-system,system-ui,"Segoe UI",Arial,sans-serif;overflow:hidden}
+  #c{position:fixed;inset:0;display:block}
+  #hud{position:fixed;inset:auto 0 0 0;padding:10px 10px 14px;background:linear-gradient(to top,rgba(6,8,14,.92),rgba(6,8,14,0));z-index:5}
+  #t{position:fixed;top:0;right:0;left:0;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;z-index:5;background:linear-gradient(to bottom,rgba(6,8,14,.85),rgba(6,8,14,0));font-size:13px}
+  #t b{font-size:15px;letter-spacing:.5px}
+  #t span{opacity:.65}
+  #btns{display:flex;flex-wrap:wrap;gap:7px;justify-content:center}
+  button{appearance:none;border:1px solid #ff7a1a55;background:#14161f;color:#fff;border-radius:11px;padding:9px 12px;font-size:13px;font-weight:600;font-family:inherit}
+  button.on{background:#ff6a00;border-color:#ff6a00;color:#12131a}
+  #st{text-align:center;font-size:12px;opacity:.7;margin-top:8px;min-height:16px}
+  #lg{position:fixed;top:56px;left:14px;font-size:11px;opacity:.55;line-height:1.7;z-index:4}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="t"><b>LOCKER — اللاعب</b><span id="hint">اسحب لتدوير الكاميرا · عجلة الماوس للتقريب</span></div>
+<div id="lg">الشبكة: مربع = 1 متر<br>طول اللاعب: 1.62 م</div>
+<div id="hud"><div id="btns"></div><div id="st"></div></div>
+<script type="module" src="./src/preview.js"></script>
+</body>
+</html>

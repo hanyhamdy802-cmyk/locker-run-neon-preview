@@ -1,0 +1,31 @@
+{
+ "name": "regressionTests",
+ "date": "2026-12-06T21:17:00.741Z",
+ "meta": {
+  "bot": "v4",
+  "range": "0-6400 m",
+  "seeds": [
+   147,
+   150
+  ],
+  "commit": "4c0d0bb"
+ },
+ "rows": [
+  {
+   "suite": "regressionTests",
+   "name": "obstacle_never_hidden_while_ahead",
+   "threshold": "0 obstacle meshes hidden while still >0.5 m ahead of the player (seeds 147 and 150, 0-6400 m)",
+   "worst": "0 hidden-while-ahead over seeds 147: 0 up to 6400 m | 150: 0 up to 6400 m",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "regressionTests",
+   "name": "no_invisible_collidable_obstacle",
+   "threshold": "0 frames where an invisible obstacle is inside the collision window of the player",
+   "worst": "0 frames",
+   "status": "PASS",
+   "note": ""
+  }
+ ]
+}

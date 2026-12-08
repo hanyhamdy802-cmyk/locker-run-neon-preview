@@ -1,0 +1,41 @@
+{
+ "commit": "898ed6f",
+ "method": "puppeteer, cache disabled, 390x844 @2 mobile, local http.server (no compression)",
+ "firstPlayableFrame": {
+  "bytes": 2241753,
+  "requests": 5,
+  "bytesWithBodies": 3,
+  "ms_softwareGL": 23365
+ },
+ "files": [
+  {
+   "path": "/models/James_rig_20k.glb",
+   "bytes": 1358851,
+   "share": 0.606,
+   "gzip": 880313
+  },
+  {
+   "path": "/assets/index-C7CuZ6wI.js",
+   "bytes": 876747,
+   "share": 0.391,
+   "gzip": 229735
+  },
+  {
+   "path": "/index.html",
+   "bytes": 6155,
+   "share": 0.003,
+   "gzip": 2538
+  }
+ ],
+ "compression": {
+  "served": "identity",
+  "gz_or_br_in_dist": false,
+  "gzipTotal": 1112586,
+  "savingPct": 50.4
+ },
+ "loadingScreen": {
+  "type": "spinner",
+  "progressBar": false,
+  "source": "dist/index.html <div id=boot><div class=spin> + bootTxt"
+ }
+}

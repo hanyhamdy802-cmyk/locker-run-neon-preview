@@ -1,0 +1,22 @@
+import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'fs';import path from 'path';
+const PORT=5199, ROOT=path.resolve('dist');
+const M={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.glb':'model/gltf-binary'};
+const srv=http.createServer((q,r)=>{let p=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]));if(p.endsWith('/'))p+='index.html';if(!fs.existsSync(p)||fs.statSync(p).isDirectory()){r.writeHead(404);return r.end('x');}r.writeHead(200,{'Content-Type':M[path.extname(p)]||'application/octet-stream'});fs.createReadStream(p).pipe(r);}).listen(PORT);
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+const pg=await b.newPage(); await pg.setViewport({width:390,height:844,deviceScaleFactor:2,hasTouch:true,isMobile:true});
+const errs=[]; pg.on('console',m=>{ if(m.type()==='error') errs.push(m.text().slice(0,120)); }); pg.on('pageerror',e=>errs.push('pageerror:'+String(e).slice(0,120)));
+await pg.goto('http://localhost:'+PORT+'/?test=1',{waitUntil:'load'});
+await pg.waitForFunction(()=>window.__g && window.__avatar && window.__avatar.ready,{timeout:60000});
+await new Promise(r=>setTimeout(r,3500));
+const go=async(t)=>{ const st=await pg.evaluate((tt)=>{ const g=window.__g,S=g.S;
+  if(!S.run&&!S.started){ window.__startLevel(1); const bn=document.getElementById('banner'); if(bn){bn.classList.remove('show');bn.style.display='none';} const bt=document.getElementById('boot'); if(bt) bt.classList.add('hidden'); }
+  S.paused=false; let n=0; while(S.s<tt && n++<400000){ S.invul=999; g.upd(1/60); } S.invul=999; S.paused=true;
+  window.__outlineOn=true; window.__outline.pass.uniforms.uOn.value=1; window.__silhouetteMask(); window.__composer.render();
+  const rt=window.__outline.rt; const buf=new Uint8Array(rt.width*rt.height*4); g.renderer.readRenderTargetPixels(rt,0,0,rt.width,rt.height,buf);
+  let mp=0; for(let i=0;i<buf.length;i+=4) if(buf[i]>8) mp++;
+  const d=window.__THREE; const cd=new d.Vector3(); g.camera.getWorldDirection(cd);
+  return {s:+S.s.toFixed(0), maskPx:mp, rt:[rt.width,rt.height], uPx:+window.__outline.pass.uniforms.uPx.value.x.toFixed(6), camDirZ:+cd.z.toFixed(2)}; },t);
+  await pg.screenshot({path:`/downloads/rim5-${t}.png`}); return st; };
+const a=await go(12); const c=await go(600);
+console.log(JSON.stringify({at12:a,at600:c, errors:errs.slice(0,4)}));
+await b.close(); srv.close(); process.exit(0);

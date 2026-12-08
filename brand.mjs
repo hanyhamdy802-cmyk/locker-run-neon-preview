@@ -1,0 +1,12 @@
+import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'fs';import path from 'path';
+const PORT=4970;
+const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0];const p=path.join('dist',u==='/'?'index.html':u);try{const d=fs.readFileSync(p);r.setHeader('content-type',p.endsWith('.js')?'text/javascript':p.endsWith('.glb')?'model/gltf-binary':p.endsWith('.css')?'text/css':'text/html');r.end(d)}catch{r.statusCode=404;r.end()}}).listen(PORT);
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage'],headless:true});
+const pg=await b.newPage();await pg.setViewport({width:240,height:460,deviceScaleFactor:1});
+await pg.goto('http://localhost:'+PORT+'/?test=1',{waitUntil:'load'});
+await pg.waitForFunction(()=>window.__rider,{timeout:60000});
+const o=await pg.evaluate(()=>{const g=window.__g,R=window.__rider,V=window.__THREE.Vector3;
+ g.startRun(777,0);for(let i=0;i<24;i++)g.step(1/60);
+ const kids=[];R.charLean.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.type==='PlaneGeometry'){const v=new V();o.getWorldPosition(v);const w=v.clone();v.project(g.camera);kids.push({p:o.position.toArray().map(n=>+n.toFixed(3)),ndc:[+v.x.toFixed(2),+v.y.toFixed(2)],lay:o.layers.mask,vis:o.visible});}});
+ return {brand:window.__brand,planes:kids};});
+console.log(JSON.stringify(o));await b.close();srv.close();process.exit(0);

@@ -1,0 +1,32 @@
+import puppeteer from 'puppeteer-core';
+import http from 'http'; import fs from 'fs'; import path from 'path';
+const PORT=4403, ROOT=path.resolve('dist');
+const M={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.json':'application/json','.glb':'model/gltf-binary','.mp3':'audio/mpeg','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2','.bin':'application/octet-stream'};
+const srv=http.createServer((q,r)=>{let p=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]));if(p.endsWith('/'))p+='index.html';if(!fs.existsSync(p)||fs.statSync(p).isDirectory()){r.writeHead(404);return r.end('x');}r.writeHead(200,{'Content-Type':M[path.extname(p)]||'application/octet-stream'});fs.createReadStream(p).pipe(r);}).listen(PORT);
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage','--window-size=390,844']});
+const pg=await b.newPage(); await pg.setViewport({width:390,height:844});
+const errs=[]; pg.on('pageerror',e=>errs.push(String(e).slice(0,160)));
+await pg.goto('http://localhost:'+PORT+'/',{waitUntil:'load'});
+await pg.waitForFunction('window.__g && window.__g.startRun && window.__rider',{timeout:60000});
+await pg.evaluate(()=>{ window.__g.startRun(777,80); });
+await pg.waitForFunction('window.__g.S && window.__g.S.speed>=13.9',{timeout:60000});
+await new Promise(r=>setTimeout(r,600));
+const info = await pg.evaluate(()=>{
+  const g=window.__g, THREE=window.__THREE, R=window.__rider, P=g.playerRef();
+  g.S.paused=true;
+  const m=R.charLean.children[0]; m.updateMatrixWorld(true);
+  const sole=k=>{ const bb=R.legB[k]; const v=bb.getWorldPosition(new THREE.Vector3()); return +P.worldToLocal(v.clone()).y.toFixed(3); };
+  const soles={lf:sole('lf'),rf:sole('rf')};
+  let lo=1e9; for(const f of R.feet){ const v=f.getWorldPosition(new THREE.Vector3()); const ly=P.worldToLocal(v.clone()).y; if(ly<lo) lo=ly; }
+  R.board.position.y = lo + .02/R.RIDER_SCALE - R.DECK_TOP;
+  const cam=g.camera; const fwd=new THREE.Vector3(); cam.getWorldDirection(fwd); fwd.y=0; fwd.normalize();
+  const side=new THREE.Vector3(-fwd.z,0,fwd.x);
+  cam.position.copy(P.position).addScaledVector(fwd,-1.9).addScaledVector(side,1.05); cam.position.y=P.position.y+1.35;
+  cam.lookAt(P.position.x,P.position.y+0.95,P.position.z); cam.updateMatrixWorld(true);
+  g.render();
+  return {soles,dl:+(soles.lf-soles.rf).toFixed(3),rideW:+R.rideW.toFixed(2)};
+});
+await new Promise(r=>setTimeout(r,250));
+await pg.screenshot({path:'/downloads/pose-ride.png'});
+console.log(JSON.stringify({info,errs}));
+await b.close(); srv.close();

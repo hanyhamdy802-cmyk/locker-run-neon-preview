@@ -1,0 +1,16 @@
+import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'fs';import path from 'path';
+const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0];const p=path.join('dist',u==='/'?'index.html':u);try{const d=fs.readFileSync(p);r.setHeader('content-type',p.endsWith('.js')?'text/javascript':p.endsWith('.glb')?'model/gltf-binary':'text/html');r.end(d)}catch{r.statusCode=404;r.end()}}).listen(4220);
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage'],headless:true});
+const pg=await b.newPage();await pg.setViewport({width:390,height:844,deviceScaleFactor:1});const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+await pg.goto('http://localhost:4220/?test=1',{waitUntil:'load'});
+await pg.waitForFunction(()=>window.__g,{timeout:60000});await pg.waitForFunction(()=>window.__rider||window.__avatar,{timeout:60000});
+const info=await pg.evaluate(()=>{const g=window.__g,S=g.S;g.startRun(4321,20);S.invul=999;S.pu.shield=0;S.boostT=0;for(let i=0;i<10;i++)g.step(1/60);
+ const hb=g.headRef();return {name:hb&&hb.name,type:hb&&hb.type,hasQuat:!!(hb&&hb.quaternion),yaw:+hb.rotation.y.toFixed(3)}});
+console.log(JSON.stringify(info));
+const shot=async(name,extra)=>{await pg.evaluate(`(()=>{const g=window.__g,T=window.__THREE;const hb=g.headRef();${extra||''}hb.updateMatrixWorld(true);const f=g.sample(g.S.s);const hp=hb.getWorldPosition(new T.Vector3());
+ const cam=new T.PerspectiveCamera(42,390/844,.1,100);cam.layers.enable(1);cam.position.copy(hp).addScaledVector(f.F,1.7);cam.lookAt(hp);g.renderer.render(g.scene,cam)})()`);
+ await pg.screenshot({path:'/downloads/'+name});};
+await shot('h-base.png','');
+await shot('h-plus90.png','hb.quaternion.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),Math.PI/2));');
+await shot('h-minus90.png','hb.quaternion.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),-Math.PI));');
+console.log('ERRS'+JSON.stringify(errs));await b.close();srv.close();

@@ -1,0 +1,13 @@
+import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'fs';import path from 'path';
+const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0];const p=path.join('dist',u==='/'?'index.html':u);try{const d=fs.readFileSync(p);r.setHeader('content-type',p.endsWith('.js')?'text/javascript':p.endsWith('.glb')?'model/gltf-binary':'text/html');r.end(d)}catch{r.statusCode=404;r.end()}}).listen(4240);
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage'],headless:true});
+const pg=await b.newPage();await pg.setViewport({width:320,height:692,deviceScaleFactor:1});
+await pg.goto('http://localhost:4240/?test=1',{waitUntil:'load'});
+await pg.waitForFunction(()=>window.__g,{timeout:60000});await pg.waitForFunction(()=>window.__rider||window.__avatar,{timeout:60000});
+const r=await pg.evaluate(()=>{const g=window.__g,S=g.S,cam=g.camera,V=window.__THREE.Vector3;
+ g.startRun(777,0);S.invul=999;S.pu.shield=0;S.boostT=0;S.s=190;for(let i=0;i<150;i++)g.step(1/60);
+ const pl=g.playerRef();const v=new V();pl.getWorldPosition(v);const nd=v.clone().project(cam);
+ return {s:Math.round(S.s),ndcX:+nd.x.toFixed(3),speed:+S.speed.toFixed(1)}});
+console.log('R'+JSON.stringify(r));
+await pg.screenshot({path:'/downloads/s-cam-curve.png'});
+await b.close();srv.close();process.exit(0);

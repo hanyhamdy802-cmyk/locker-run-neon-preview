@@ -1,0 +1,10 @@
+import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'fs';import path from 'path';
+const s=http.createServer((q,r)=>{const p=path.join('dist',q.url==='/'?'index.html':q.url.split('?')[0]);try{r.setHeader('content-type',p.endsWith('.js')?'text/javascript':p.endsWith('.glb')?'model/gltf-binary':'text/html');r.end(fs.readFileSync(p))}catch{r.statusCode=404;r.end()}}).listen(4187);
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--autoplay-policy=no-user-gesture-required'],headless:true});
+const pg=await b.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));await pg.setViewport({width:390,height:780});
+await pg.evaluateOnNewDocument(()=>{window.__ev=[];const AC=window.AudioContext;const co=AC.prototype.createOscillator,cb=AC.prototype.createBufferSource;AC.prototype.createOscillator=function(){const o=co.call(this);const sv=o.frequency.setValueAtTime.bind(o.frequency);o.frequency.setValueAtTime=(v,t)=>{window.__ev.push(['osc',o.type,Math.round(v),window.__tag||'']);return sv(v,t)};return o};AC.prototype.createBufferSource=function(){const o=cb.call(this);window.__ev.push(['buf','', 0,window.__tag||'']);return o}});
+await pg.goto('http://localhost:4187/',{waitUntil:'load'});await pg.waitForFunction(()=>window.__rider,{timeout:60000});
+await pg.click('#go');await pg.waitForFunction(()=>window.__g.S.run,{timeout:60000});
+await pg.evaluate(()=>{window.__ev.length=0});await new Promise(r=>setTimeout(r,3000));
+const r=await pg.evaluate(()=>({musicEv:window.__ev.length,tones:[...new Set(window.__ev.filter(e=>e[0]==='osc').map(e=>e[1]+':'+e[2]))].slice(0,20),muted:localStorage.getItem('lr6mute')}));
+console.log(JSON.stringify(r));console.log('errs',JSON.stringify(errs));await b.close();s.close();

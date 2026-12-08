@@ -1,0 +1,393 @@
+{
+ "name": "cameraTests",
+ "date": "2026-12-06T21:18:08.951Z",
+ "meta": {
+  "commit": "4c0d0bb"
+ },
+ "rows": [
+  {
+   "suite": "cameraTests",
+   "name": "portrait450x800_straight_angularSpeed",
+   "threshold": "< 90 deg/s",
+   "worst": "10 deg/s",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "cameraTests",
+   "name": "portrait450x800_straight_playerInFrame",
+   "threshold": "0 frames outside |ndc|<0.95",
+   "worst": "0 of 150",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "cameraTests",
+   "name": "portrait450x800_straight_noClipping",
+   "threshold": "0 frames camera inside road slab; min height above surface > 0.15 m",
+   "worst": "0 frames, min height 3.2 m",
+   "status": "PASS",
+   "note": "slab test against road centerline frames only, not tunnel/tower geometry"
+  },
+  {
+   "suite": "cameraTests",
+   "name": "portrait450x800_curve_angularSpeed",
+   "threshold": "< 90 deg/s",
+   "worst": "15.6 deg/s",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "cameraTests",
+   "name": "portrait450x800_curve_playerInFrame",
+   "threshold": "0 frames outside |ndc|<0.95",
+   "worst": "0 of 150",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "cameraTests",
+   "name": "portrait450x800_curve_noClipping",
+   "threshold": "0 frames camera inside road slab; min height above surface > 0.15 m",
+   "worst": "0 frames, min height 3.2 m",
+   "status": "PASS",
+   "note": "slab test against road centerline frames only, not tunnel/tower geometry"
+  },
+  {
+   "suite": "cameraTests",
+   "name": "portrait450x800_hill_angularSpeed",
+   "threshold": "< 90 deg/s",
+   "worst": "11.9 deg/s",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "cameraTests",
+   "name": "portrait450x800_hill_playerInFrame",
+   "threshold": "0 frames outside |ndc|<0.95",
+   "worst": "0 of 150",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "cameraTests",
+   "name": "portrait450x800_hill_noClipping",
+   "threshold": "0 frames camera inside road slab; min height above surface > 0.15 m",
+   "worst": "0 frames, min height 3.19 m",
+   "status": "PASS",
+   "note": "slab test against road centerline frames only, not tunnel/tower geometry"
+  },
+  {
+   "suite": "cameraTests",
+   "name": "portrait450x800_esse_angularSpeed",
+   "threshold": "< 90 deg/s",
+   "worst": "15.1 deg/s",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "cameraTests",
+   "name": "portrait450x800_esse_playerInFrame",
+   "threshold": "0 frames outside |ndc|<0.95",
+   "worst": "0 of 150",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "cameraTests",
+   "name": "portrait450x800_esse_noClipping",
+   "threshold": "0 frames camera inside road slab; min height above surface > 0.15 m",
+   "worst": "0 frames, min height 3.19 m",
+   "status": "PASS",
+   "note": "slab test against road centerline frames only, not tunnel/tower geometry"
+  },
+  {
+   "suite": "cameraTests",
+   "name": "portrait450x800_ramp_angularSpeed",
+   "threshold": "< 90 deg/s",
+   "worst": "19.3 deg/s",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "cameraTests",
+   "name": "portrait450x800_ramp_playerInFrame",
+   "threshold": "0 frames outside |ndc|<0.95",
+   "worst": "0 of 150",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "cameraTests",
+   "name": "portrait450x800_ramp_noClipping",
+   "threshold": "0 frames camera inside road slab; min height above surface > 0.15 m",
+   "worst": "0 frames, min height 3.2 m",
+   "status": "PASS",
+   "note": "slab test against road centerline frames only, not tunnel/tower geometry"
+  },
+  {
+   "suite": "cameraTests",
+   "name": "portrait450x800_sweeper_angularSpeed",
+   "threshold": "< 90 deg/s",
+   "worst": "21.8 deg/s",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "cameraTests",
+   "name": "portrait450x800_sweeper_playerInFrame",
+   "threshold": "0 frames outside |ndc|<0.95",
+   "worst": "0 of 150",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "cameraTests",
+   "name": "portrait450x800_sweeper_noClipping",
+   "threshold": "0 frames camera inside road slab; min height above surface > 0.15 m",
+   "worst": "0 frames, min height 3.19 m",
+   "status": "PASS",
+   "note": "slab test against road centerline frames only, not tunnel/tower geometry"
+  },
+  {
+   "suite": "cameraTests",
+   "name": "portrait450x800_spiral_angularSpeed",
+   "threshold": "< 90 deg/s",
+   "worst": "37.8 deg/s",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "cameraTests",
+   "name": "portrait450x800_spiral_playerInFrame",
+   "threshold": "0 frames outside |ndc|<0.95",
+   "worst": "0 of 150",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "cameraTests",
+   "name": "portrait450x800_spiral_noClipping",
+   "threshold": "0 frames camera inside road slab; min height above surface > 0.15 m",
+   "worst": "0 frames, min height 3.2 m",
+   "status": "PASS",
+   "note": "slab test against road centerline frames only, not tunnel/tower geometry"
+  },
+  {
+   "suite": "cameraTests",
+   "name": "portrait450x800_loop_angularSpeed",
+   "threshold": "< 90 deg/s",
+   "worst": "15.3 deg/s",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "cameraTests",
+   "name": "portrait450x800_loop_playerInFrame",
+   "threshold": "0 frames outside |ndc|<0.95",
+   "worst": "0 of 150",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "cameraTests",
+   "name": "portrait450x800_loop_noClipping",
+   "threshold": "0 frames camera inside road slab; min height above surface > 0.15 m",
+   "worst": "0 frames, min height 3.2 m",
+   "status": "PASS",
+   "note": "slab test against road centerline frames only, not tunnel/tower geometry"
+  },
+  {
+   "suite": "cameraTests",
+   "name": "wide1600x900_straight_angularSpeed",
+   "threshold": "< 90 deg/s",
+   "worst": "10 deg/s",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "cameraTests",
+   "name": "wide1600x900_straight_playerInFrame",
+   "threshold": "0 frames outside |ndc|<0.95",
+   "worst": "0 of 150",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "cameraTests",
+   "name": "wide1600x900_straight_noClipping",
+   "threshold": "0 frames camera inside road slab; min height above surface > 0.15 m",
+   "worst": "0 frames, min height 3.2 m",
+   "status": "PASS",
+   "note": "slab test against road centerline frames only, not tunnel/tower geometry"
+  },
+  {
+   "suite": "cameraTests",
+   "name": "wide1600x900_curve_angularSpeed",
+   "threshold": "< 90 deg/s",
+   "worst": "15.6 deg/s",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "cameraTests",
+   "name": "wide1600x900_curve_playerInFrame",
+   "threshold": "0 frames outside |ndc|<0.95",
+   "worst": "0 of 150",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "cameraTests",
+   "name": "wide1600x900_curve_noClipping",
+   "threshold": "0 frames camera inside road slab; min height above surface > 0.15 m",
+   "worst": "0 frames, min height 3.2 m",
+   "status": "PASS",
+   "note": "slab test against road centerline frames only, not tunnel/tower geometry"
+  },
+  {
+   "suite": "cameraTests",
+   "name": "wide1600x900_hill_angularSpeed",
+   "threshold": "< 90 deg/s",
+   "worst": "11.9 deg/s",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "cameraTests",
+   "name": "wide1600x900_hill_playerInFrame",
+   "threshold": "0 frames outside |ndc|<0.95",
+   "worst": "0 of 150",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "cameraTests",
+   "name": "wide1600x900_hill_noClipping",
+   "threshold": "0 frames camera inside road slab; min height above surface > 0.15 m",
+   "worst": "0 frames, min height 3.19 m",
+   "status": "PASS",
+   "note": "slab test against road centerline frames only, not tunnel/tower geometry"
+  },
+  {
+   "suite": "cameraTests",
+   "name": "wide1600x900_esse_angularSpeed",
+   "threshold": "< 90 deg/s",
+   "worst": "15.1 deg/s",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "cameraTests",
+   "name": "wide1600x900_esse_playerInFrame",
+   "threshold": "0 frames outside |ndc|<0.95",
+   "worst": "0 of 150",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "cameraTests",
+   "name": "wide1600x900_esse_noClipping",
+   "threshold": "0 frames camera inside road slab; min height above surface > 0.15 m",
+   "worst": "0 frames, min height 3.19 m",
+   "status": "PASS",
+   "note": "slab test against road centerline frames only, not tunnel/tower geometry"
+  },
+  {
+   "suite": "cameraTests",
+   "name": "wide1600x900_ramp_angularSpeed",
+   "threshold": "< 90 deg/s",
+   "worst": "19.3 deg/s",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "cameraTests",
+   "name": "wide1600x900_ramp_playerInFrame",
+   "threshold": "0 frames outside |ndc|<0.95",
+   "worst": "0 of 150",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "cameraTests",
+   "name": "wide1600x900_ramp_noClipping",
+   "threshold": "0 frames camera inside road slab; min height above surface > 0.15 m",
+   "worst": "0 frames, min height 3.2 m",
+   "status": "PASS",
+   "note": "slab test against road centerline frames only, not tunnel/tower geometry"
+  },
+  {
+   "suite": "cameraTests",
+   "name": "wide1600x900_sweeper_angularSpeed",
+   "threshold": "< 90 deg/s",
+   "worst": "21.8 deg/s",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "cameraTests",
+   "name": "wide1600x900_sweeper_playerInFrame",
+   "threshold": "0 frames outside |ndc|<0.95",
+   "worst": "0 of 150",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "cameraTests",
+   "name": "wide1600x900_sweeper_noClipping",
+   "threshold": "0 frames camera inside road slab; min height above surface > 0.15 m",
+   "worst": "0 frames, min height 3.19 m",
+   "status": "PASS",
+   "note": "slab test against road centerline frames only, not tunnel/tower geometry"
+  },
+  {
+   "suite": "cameraTests",
+   "name": "wide1600x900_spiral_angularSpeed",
+   "threshold": "< 90 deg/s",
+   "worst": "37.8 deg/s",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "cameraTests",
+   "name": "wide1600x900_spiral_playerInFrame",
+   "threshold": "0 frames outside |ndc|<0.95",
+   "worst": "0 of 150",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "cameraTests",
+   "name": "wide1600x900_spiral_noClipping",
+   "threshold": "0 frames camera inside road slab; min height above surface > 0.15 m",
+   "worst": "0 frames, min height 3.2 m",
+   "status": "PASS",
+   "note": "slab test against road centerline frames only, not tunnel/tower geometry"
+  },
+  {
+   "suite": "cameraTests",
+   "name": "wide1600x900_loop_angularSpeed",
+   "threshold": "< 90 deg/s",
+   "worst": "15.3 deg/s",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "cameraTests",
+   "name": "wide1600x900_loop_playerInFrame",
+   "threshold": "0 frames outside |ndc|<0.95",
+   "worst": "0 of 150",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "cameraTests",
+   "name": "wide1600x900_loop_noClipping",
+   "threshold": "0 frames camera inside road slab; min height above surface > 0.15 m",
+   "worst": "0 frames, min height 3.2 m",
+   "status": "PASS",
+   "note": "slab test against road centerline frames only, not tunnel/tower geometry"
+  }
+ ]
+}

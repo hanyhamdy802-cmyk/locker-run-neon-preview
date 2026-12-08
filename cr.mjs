@@ -1,0 +1,16 @@
+import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'fs';import path from 'path';
+const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0];const p=path.join('dist',u==='/'?'index.html':u);try{const d=fs.readFileSync(p);r.setHeader('content-type',p.endsWith('.js')?'text/javascript':p.endsWith('.glb')?'model/gltf-binary':'text/html');r.end(d)}catch{r.statusCode=404;r.end()}}).listen(4230);
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage'],headless:true});
+const pg=await b.newPage();await pg.setViewport({width:390,height:844,deviceScaleFactor:1});const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+await pg.goto('http://localhost:4230/?test=1',{waitUntil:'load'});
+await pg.waitForFunction(()=>window.__g,{timeout:60000});await pg.waitForFunction(()=>window.__rider||window.__avatar,{timeout:60000});
+const r=await pg.evaluate(()=>{const g=window.__g,S=g.S;g.startRun(777,0);S.invul=0;S.pu.shield=0;S.boostT=0;S.s=120;for(let i=0;i<3;i++)g.step(1/60);
+ const all=g.chunksRef().flatMap(c=>c.ents).filter(e=>e.type==='block'&&e.s>S.s+8).sort((a,b)=>a.s-b.s);
+ const ob=all[0]; if(!ob) return {none:true};
+ S.s=ob.s-9;S.lane=ob.lane;S.x=ob.lane*2.4;for(let i=0;i<2;i++)g.step(1/60);
+ let n=0;while(!S.over&&n++<60)g.step(1/60);
+ return {over:S.over,frames:n,obs:{s:+ob.s.toFixed(2),d:ob.d,lane:ob.lane},dist:+S.s.toFixed(2),surfaceGap:+((ob.s-ob.d/2)-S.s).toFixed(2)}});
+console.log(JSON.stringify(r));
+await new Promise(res=>setTimeout(res,400));
+await pg.screenshot({path:'/downloads/s-crash.png'});
+console.log('ERRS'+JSON.stringify(errs));await b.close();srv.close();

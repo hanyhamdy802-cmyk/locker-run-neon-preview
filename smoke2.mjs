@@ -1,0 +1,11 @@
+import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'fs';import path from 'path';
+const s=http.createServer((q,r)=>{const p=path.join('dist',q.url==='/'?'index.html':q.url.split('?')[0]);try{const d=fs.readFileSync(p);r.setHeader('content-type',p.endsWith('.js')?'text/javascript':p.endsWith('.glb')?'model/gltf-binary':'text/html');r.end(d)}catch{r.statusCode=404;r.end()}}).listen(4173);
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'],headless:true});
+const pg=await b.newPage();await pg.setViewport({width:390,height:780});
+const errs=[];pg.on('console',m=>{if(m.type()==='error'||m.type()==='warning')errs.push(m.type()+': '+m.text())});pg.on('pageerror',e=>errs.push('pageerror: '+e.message+' '+(e.stack||'').split('\n')[1]));pg.on('response',r=>{if(r.status()>=400)errs.push('HTTP '+r.status()+' '+r.url())});
+await pg.goto('http://localhost:4173/',{waitUntil:'load'});await new Promise(r=>setTimeout(r,3000));
+await pg.screenshot({path:'/downloads/run2-start.png'});
+const btn=await pg.evaluate(()=>{const e=[...document.querySelectorAll('button,[id*=start i],[class*=btn i]')].filter(x=>x.offsetParent);return e.map(x=>x.id+'|'+x.textContent.trim().slice(0,20))});
+await pg.click('#go');await new Promise(r=>setTimeout(r,400));await pg.screenshot({path:'/downloads/run2-boot.png'});await pg.waitForFunction(()=>window.__avatar,{timeout:60000});await new Promise(r=>setTimeout(r,2000));await pg.keyboard.press('ArrowUp');await new Promise(r=>setTimeout(r,300));await pg.screenshot({path:'/downloads/run2-jump.png'});await new Promise(r=>setTimeout(r,5000));
+await pg.screenshot({path:'/downloads/run2-play.png'});
+console.log('TIERDROPS',await pg.evaluate(()=>window.__g.S.tierDrops||0));console.log('AVATAR',JSON.stringify(await pg.evaluate(()=>window.__avatar)));console.log(JSON.stringify(btn),'errors:',errs.length,errs);await b.close();s.close();

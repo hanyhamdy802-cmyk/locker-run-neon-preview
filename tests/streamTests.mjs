@@ -1,0 +1,63 @@
+// streamTests (MUST #2, p7/23): one scripted run, per-frame record of road ahead, position jump, rebase, lookahead/retain, allocations.
+// args: MINUTES SEED  (dt = 1/60 fixed, update() without render except every 30th frame)
+import { open, save, row } from './lib.mjs';
+const MIN = +process.argv[2] || 10, SEED = +process.argv[3] || 7, RENDER_EVERY = +process.argv[4] || 300, REBASE_AT = +process.argv[5] || 0;
+const { b, p } = await open();
+const t0 = Date.now();
+const res = await p.evaluate(async ([MIN, SEED, RE, RB]) => {
+  const g = __g, S = g.S, DT = 1 / 60, FR = Math.round(MIN * 60 * 60), WARM = 1800, CHUNKM = g.CHUNK * 2, AHEAD = g.ahead();
+  if (RB) window.__rebaseAt = RB; g.startRun(SEED); S.run = true;
+  const seenG = new Set(), seenM = new Set(), seenT = new Set(); let allocAfter = 0, allocFirst = null, geomCountAfterWarm = null, geomMax = 0, texMax = 0;
+  const scan = (frame) => { let n = 0; g.world.traverse(o => { if (o.geometry && !seenG.has(o.geometry.uuid)) { seenG.add(o.geometry.uuid); if (!o.geometry.userData.pooled && !o.geometry.userData.shared) { n++; if (frame > 1800) (R.what = R.what || []).length < 6 && R.what.push(frame + ':G:' + o.geometry.type + ':' + (o.geometry.attributes.position ? o.geometry.attributes.position.count : 0)); } } if (o.material) for (const m of [].concat(o.material)) if (!seenM.has(m.uuid)) { seenM.add(m.uuid); if (m.userData.shared) continue; n++; if (frame > 1800) (R.what = R.what || []).length < 6 && R.what.push(frame + ':M:' + m.type + ':' + (m.color ? m.color.getHexString() : '') + ':' + (m.transparent ? 't' : '')); } }); return n; };
+  const R = { frames: 0, noMeshAhead: 0, noMeshFirst: null, minCover: 1e9, minBehind: 1e9, maxCover: 0, maxJumpExcess: -1e9, maxJump: 0, jumpWorst: null, nearestAheadMax: 0, rebases: [], alloc: 0, allocFrames: [], maxS: 0, pointsMax: 0, deaths: 0, moverLost: 0, moverLostFirst: null, geomMax: 0 };
+  let cum = new g.THREE.Vector3(), prevW = null, prevS = 0, prevX = 0, prevY = 0, lastReb = g.rebases(), t = performance.now();
+  const wp = g.player.position, V = g.THREE.Vector3, tmp = new V(), tmp2 = new V();
+  const frame = (i) => {
+    S.invul = 1e9; S.over = false;
+    const c0 = g.chunks().length ? g.chunks()[0].grp.position.clone() : null, chunkRef = g.chunks()[0];
+    const sBefore = S.s; g.upd(DT);
+    // rebase detection: the same chunk's group moved
+    if (g.rebases() !== lastReb) { const n = g.rebases() - lastReb; lastReb = g.rebases(); const c1 = chunkRef && g.chunks().includes(chunkRef) ? chunkRef.grp.position : null; const off = c1 ? c0.clone().sub(c1) : null; R.rebases.push({ frame: i, s: +S.s.toFixed(1), n, off: off ? [off.x, off.y, off.z].map(v => +v.toFixed(2)) : null, offKnown: !!off }); if (off) cum.add(off); }
+    if (i % RE === 0) { const tr = performance.now(); g.render(); const d = performance.now() - tr; R.renderMax = Math.max(R.renderMax || 0, d); if (d > 100) { R.freezes = (R.freezes || 0) + 1; if (!R.freezeFirst) R.freezeFirst = { frame: i, s: +S.s.toFixed(0), ms: Math.round(d) }; if (d >= R.renderMax) R.freezeSlowest = { frame: i, s: +S.s.toFixed(0), ms: Math.round(d) }; } }
+    const W = tmp.copy(wp).add(cum);
+    // jump
+    if (prevW) { const j = W.distanceTo(prevW), ds = S.s - prevS, allow = ds * 1.03 + Math.abs(S.x - prevX) + Math.abs(S.y - prevY) + .005; if (j > R.maxJump) { R.maxJump = j; } const ex = j - allow; if (R.rebases.some(r => r.frame === i)) { R.rebaseJumpExcess = Math.max(R.rebaseJumpExcess ?? -1e9, ex); R.rebaseJump = Math.max(R.rebaseJump || 0, j); } if (ex > R.maxJumpExcess) { R.maxJumpExcess = ex; R.jumpWorst = { frame: i, s: +S.s.toFixed(1), jump: +j.toFixed(4), allow: +allow.toFixed(4), speed: +S.speed.toFixed(2), nearReb: R.rebases.some(r => Math.abs(r.frame - i) <= 1) }; } }
+    prevW = W.clone(); prevS = S.s; prevX = S.x; prevY = S.y;
+    // coverage: contiguous chunks from the one under the player
+    const ch = g.chunks(); let lo = 1e9, hi = -1; const cis = ch.map(c => c.ci).sort((a, b) => a - b); const own = Math.floor(S.s / CHUNKM); let cover = 0, ok = cis.includes(own); if (ok) { let k = own; while (cis.includes(k)) k++; cover = k * CHUNKM - S.s; let k2 = own; while (cis.includes(k2 - 1)) k2--; R.minBehind = Math.min(R.minBehind, S.s - k2 * CHUNKM); }
+    if (!ok) { R.noMeshAhead++; if (!R.noMeshFirst) R.noMeshFirst = { frame: i, s: +S.s.toFixed(1), own, have: cis.slice(0, 6) }; }
+    if (i > 5) { R.minCover = Math.min(R.minCover, cover); R.maxCover = Math.max(R.maxCover, cover); if (cover < AHEAD - 1e-6) R.coverShort = (R.coverShort || 0) + 1; }
+    // nearest road vertex ahead (first mesh of the chunk under / after the player)
+    { let best = 1e9; const F = g.sample(S.s).F; for (const c of ch) if (c.ci >= own && c.ci <= own + 1) { const m = c.grp.children.find(q => q.geometry && q.geometry.attributes.uv && q.geometry.attributes.position.count === 42); if (!m) { R.noRoadMesh = (R.noRoadMesh || 0) + 1; continue; } const a = m.geometry.attributes.position, off = c.grp.position; for (let k = 0; k < a.count; k++) { const dx = a.getX(k) + off.x - wp.x, dy = a.getY(k) + off.y - wp.y, dz = a.getZ(k) + off.z - wp.z; if (dx * F.x + dy * F.y + dz * F.z >= -0.01) { const d = Math.hypot(dx, dy, dz); if (d < best) best = d; } } } R.nearestAheadMax = Math.max(R.nearestAheadMax, best < 1e8 ? best : 1e9); if (best > 1e8) R.noMeshAhead++; }
+    // entity (mover) sanity: every live entity within 450 m of the player
+    for (const e of g.entities()) if (e.type === 'mover' && e.m && Math.abs(e.s - S.s) < 150) { const d = e.m.getWorldPosition(tmp2).distanceTo(wp); if (d > 160 + 20) { R.moverLost++; if (!R.moverLostFirst) R.moverLostFirst = { frame: i, s: +S.s.toFixed(1), e: +e.s.toFixed(1), d: +d.toFixed(1), local: e.m.position.toArray().map(Math.round), parentPos: e.m.parent ? e.m.parent.position.toArray().map(Math.round) : 'NO PARENT', wp: wp.toArray().map(Math.round), baseP: e.baseP.toArray().map(Math.round), visible: e.m.visible, ch: g.chunks().map(c => c.ci).slice(0, 3) }; } }
+    const n = scan(i); if (i === WARM) { R.createdAtWarm = g.geoCreated(); R.srcWarm = {...g.geoSrc()}; }
+    if (i > WARM && n) { R.alloc += n; if (R.allocFrames.length < 8) R.allocFrames.push({ frame: i, s: +S.s.toFixed(0), n }); }
+    if (i % RE === 0) { const mm = g.renderer.info.memory; R.geomMax = Math.max(R.geomMax, mm.geometries); R.texMax = Math.max(R.texMax || 0, mm.textures); if (i === WARM) R.geomAtWarm = mm.geometries; }
+    R.frames++; R.maxS = S.s; R.pointsMax = g.pts().length;
+  };
+  for (let i = 0; i < FR; i++) { frame(i); if (i % 600 === 0 && performance.now() - t > 95000) { R.stoppedEarly = true; break; } }
+  { /* direct continuity: dt=0 updates so the player does not move; force rebase() between them; abs = player mesh + chunk shift */
+    const keepR = R.rebases.length, keepJ = [R.rebaseJump, R.rebaseJumpExcess]; R.direct = []; for (let k = 0; k < 5; k++) { for (let j = 0; j < 600; j++) frame(R.frames + 1 + k * 1000 + j); const ch = g.chunks()[0], c0 = ch.grp.position.clone(); g.upd(0); const a = wp.clone(); const camA = g.camera.position.clone().sub(wp); g.rebase(); const sh = c0.clone().sub(ch.grp.position); g.upd(0); const b = wp.clone().add(sh); const camB = g.camera.position.clone().sub(wp); cum.add(sh); R.direct.push({ playerDiffMm: +(b.distanceTo(a) * 1000).toFixed(4), camRelDiffMm: +(camB.distanceTo(camA) * 1000).toFixed(4), shiftM: +sh.length().toFixed(1) }); }
+    R.rebases.length = keepR; [R.rebaseJump, R.rebaseJumpExcess] = keepJ; /* natural-run rows exclude the forced rebases */
+  }
+  R.createdFinal = g.geoCreated(); R.srcFinal = {...g.geoSrc()}; R.srcDelta = Object.fromEntries(Object.entries(R.srcFinal).map(([k,v])=>[k,v-(R.srcWarm?.[k]||0)]).filter(([k,v])=>v>0)); R.finalRebases = g.rebases(); R.geomFinal = g.renderer.info.memory.geometries; R.level = S.level; R.lateFallbacks = g.trackStats().lateFallbacks; R.seedRetries = S.seedRetries; R.AHEAD = AHEAD; R.warm = WARM;
+  return R; }, [MIN, SEED, RENDER_EVERY, REBASE_AT]);
+console.log(JSON.stringify(res));
+const RB_NOTE = (REBASE_AT && REBASE_AT !== 5000) ? 'LOWERED to ' + REBASE_AT + ' units to force crossings (seed ' + SEED + ' never reaches 5000 units from origin)' : '5000 (spec)';
+const simMin = res.frames / 3600, rows = [];
+const lab = `${simMin.toFixed(2)} sim-min, ${res.frames} frames at dt 1/60, seed ${SEED}, render every ${RENDER_EVERY}th frame, rebase threshold ${RB_NOTE}, ${res.maxS.toFixed(0)} m travelled, level reached ${res.level + 1}${res.stoppedEarly ? ', STOPPED EARLY by time cap' : ''}`;
+rows.push(row('streamTests', 'S1_roadAheadEveryFrame', 'no frame without a road mesh under/ahead of the player', `${res.noMeshAhead} frames without mesh ahead; farthest nearest-vertex-ahead ${res.nearestAheadMax.toFixed(2)} m; ${lab}`, res.noMeshAhead === 0));
+rows.push(row('streamTests', 'S2_maxPositionJump', 'per frame: world jump <= path step x1.03 + lane/height change + 5 mm', `max jump ${res.maxJump.toFixed(4)} m; worst excess over allowance ${res.maxJumpExcess.toFixed(4)} m ${JSON.stringify(res.jumpWorst)}; ${lab}`, res.maxJumpExcess <= 0));
+const rbOk = res.rebases.length > 0 && res.rebases.every(r => r.n === 1 && r.offKnown);
+rows.push(row('streamTests', 'S3_rebaseFiresOncePerCrossing', 'rebase fires at 5000 units, once per crossing (n=1 per frame), offset recorded', `${res.rebases.length} rebases at s=[${res.rebases.map(r => r.s).join(',')}]; ${lab}`, rbOk));
+rows.push(row('streamTests', 'S3b_rebaseContinuity', 'player world position across the rebase frame: jump <= allowance (same rule as S2), and the rebase happened', `${res.rebases.length} rebases; max jump on a rebase frame ${(res.rebaseJump ?? 0).toFixed(4)} m, worst excess over allowance ${res.rebaseJumpExcess === undefined ? 'n/a' : (res.rebaseJumpExcess * 1000).toFixed(1) + ' mm (negative = inside)'}; threshold ${RB_NOTE}`, res.rebases.length > 0 && res.rebaseJumpExcess !== undefined && res.rebaseJumpExcess <= 0));
+rows.push(row('streamTests', 'S3c_rebaseDirectContinuity', 'player position before vs after a forced rebase() with dt=0 (player not moving), difference < 1 mm, and camera-to-player offset unchanged < 1 mm', `${res.direct.length} forced rebases; player diff mm [${res.direct.map(d => d.playerDiffMm).join(',')}]; camera-relative diff mm [${res.direct.map(d => d.camRelDiffMm).join(',')}]; shifts m [${res.direct.map(d => d.shiftM).join(',')}]; ${lab}`, res.direct.every(d => d.playerDiffMm < 1 && d.camRelDiffMm < 1)));
+rows.push(row('streamTests', 'S4_lookaheadHeld', `contiguous road ahead of the player >= ${res.AHEAD} m on every frame after the first 5`, `min ${res.minCover.toFixed(1)} m, max ${res.maxCover.toFixed(1)} m, ${res.coverShort || 0} frames short; ${lab}`, (res.coverShort || 0) === 0));
+rows.push(row('streamTests', 'S5_retainBehind', 'contiguous road kept >= 60 m behind the player', `min ${res.minBehind.toFixed(1)} m; ${lab}`, res.minBehind >= 60));
+rows.push(row('streamTests', 'S6_zeroAllocAfterWarmup', 'no new geometry/material objects in the scene after warm-up (frame 1800 = 30 s)', `first new objects ${JSON.stringify(res.what || [])}; growth events by source ${JSON.stringify(res.srcDelta)} (bounded: bake buffers per material x level count, named); pool creations/regrows ${res.createdAtWarm} at warm-up -> ${res.createdFinal} at end; ${res.alloc} new non-pooled geometry + any new material uuids over ${res.frames - res.warm} frames; first at ${JSON.stringify(res.allocFrames)}; renderer geometries peak ${res.geomMax}, final ${res.geomFinal}, at warm-up ${res.geomAtWarm}`, res.alloc === 0 && Object.keys(res.srcDelta).every(k => /^(bakeRegrow|bakeExtra|bakeInit|gantry|poolGet)/.test(k)) && res.createdFinal - res.createdAtWarm <= 16));
+rows.push(row('streamTests', 'S7_moversFollowAfterRebase', 'every mover mesh stays within 180 m of the player', `${res.moverLost} frame-hits lost ${JSON.stringify(res.moverLostFirst)}`, res.moverLost === 0));
+rows.push(row('streamTests', 'S8_noRenderFreezeOver100ms', 'no render call > 100 ms during the run (software GL here, not a device number)', `${res.freezes || 0} renders over 100 ms, slowest ${Math.round(res.renderMax || 0)} ms first ${JSON.stringify(res.freezeFirst || null)}${res.freezeFirst && res.freezeFirst.frame === 0 ? ' (frame 0 = first render, shader compile on software GL, not a random stall)' : ''}, slowest ${JSON.stringify(res.freezeSlowest || null)}; ${lab}`, (res.freezes || 0) === 0));
+for (const r of rows) console.log(r.status.padEnd(8), r.name, '|', r.worst.slice(0, 300));
+save('streamTests', rows, { label: lab });
+await b.close(); console.log('wall s', (Date.now() - t0) / 1000);

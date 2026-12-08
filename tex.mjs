@@ -1,0 +1,12 @@
+import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'fs';import path from 'path';
+const PORT=4951;
+const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0];const p=path.join('dist',u==='/'?'index.html':u);try{const d=fs.readFileSync(p);r.setHeader('content-type',p.endsWith('.js')?'text/javascript':p.endsWith('.glb')?'model/gltf-binary':p.endsWith('.css')?'text/css':'text/html');r.end(d)}catch{r.statusCode=404;r.end()}}).listen(PORT);
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage'],headless:true});
+const pg=await b.newPage();await pg.setViewport({width:240,height:460,deviceScaleFactor:1});
+await pg.goto('http://localhost:'+PORT+'/?test=1',{waitUntil:'load'});
+await pg.waitForFunction(()=>window.__rider,{timeout:60000});
+const d=await pg.evaluate(()=>{const R=window.__rider;let out=[];
+ R.avatar.traverse(o=>{if(o.isMesh&&o.material&&o.material.map){const im=o.material.map.image;const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);out.push({mesh:o.name,w:im.width,h:im.height,url:c.toDataURL('image/png')});}});
+ return out;});
+d.forEach((o,i)=>{fs.writeFileSync('/downloads/tex'+i+'.png',Buffer.from(o.url.split(',')[1],'base64'));});
+console.log(d.map(o=>o.mesh+' '+o.w+'x'+o.h).join(' | '));await b.close();srv.close();process.exit(0);

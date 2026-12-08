@@ -1,0 +1,131 @@
+{
+ "name": "dtTests_L3",
+ "date": "2026-12-06T21:16:14.117Z",
+ "meta": {
+  "runs": {
+   "hz30": {
+    "jumpDistM": 11.800693595499979,
+    "apexM": 1.9975377827777776,
+    "airtimeS": 0.733333333333334,
+    "takeoffS": 2510.5161155726623,
+    "landS": 2522.3168091681623,
+    "xAfterLaneChange": -2.4,
+    "slideS": 0.6999999999999975,
+    "finalS": 2598.3413244258477,
+    "finalSpeed": 20.97121692882885
+   },
+   "hz60": {
+    "jumpDistM": 11.985223390297051,
+    "apexM": 1.9998461890277792,
+    "airtimeS": 0.7500000000000004,
+    "takeoffS": 2510.2338715510364,
+    "landS": 2522.2190949413334,
+    "xAfterLaneChange": -2.4,
+    "slideS": 0.6833333333333313,
+    "finalS": 2598.2186060103572,
+    "finalSpeed": 20.971216928828845
+   },
+   "hz120": {
+    "jumpDistM": 12.075377678105724,
+    "apexM": 1.9998461890277763,
+    "airtimeS": 0.7583333333333306,
+    "takeoffS": 2510.0946030234845,
+    "landS": 2522.1699807015902,
+    "xAfterLaneChange": -2.4,
+    "slideS": 0.6916666666666749,
+    "finalS": 2598.156923879975,
+    "finalSpeed": 20.971216928828852
+   },
+   "hz240": {
+    "jumpDistM": 11.990580087647231,
+    "apexM": 1.9999904632725647,
+    "airtimeS": 0.7541666666666641,
+    "takeoffS": 2510.080032829414,
+    "landS": 2522.070612917061,
+    "xAfterLaneChange": -2.4,
+    "slideS": 0.7000000000000126,
+    "finalS": 2598.1260020802983,
+    "finalSpeed": 20.97121692882884
+   },
+   "jitter": {
+    "jumpDistM": 12.186547498283744,
+    "apexM": 1.9998461890277779,
+    "airtimeS": 0.7583333333333332,
+    "takeoffS": 2510.3639729259853,
+    "landS": 2522.550520424269,
+    "xAfterLaneChange": -2.4,
+    "slideS": 0.6833333333333318,
+    "finalS": 2598.607153348247,
+    "finalSpeed": 20.971810372970978
+   }
+  },
+  "ms": 3419,
+  "commit": "4c0d0bb"
+ },
+ "rows": [
+  {
+   "suite": "dtTests",
+   "name": "L3_apexM_frameRateIndependence",
+   "threshold": "within 2% of the 120 Hz run for 30/60/240 Hz and a jittery 30-90 Hz mix",
+   "worst": "worst 0.12% (hz30); values hz30=1.998 hz60=2.000 hz120=2.000 hz240=2.000 jitter=2.000",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "dtTests",
+   "name": "L3_airtime_frameRateIndependence",
+   "threshold": "within 1 frame at 30 Hz (0.034 s) of the 120 Hz run; take-off and landing are detected per frame, so one frame is the measurement floor",
+   "worst": "worst 0.025 s; hz30=0.733 hz60=0.750 hz120=0.758 hz240=0.754 jitter=0.758",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "dtTests",
+   "name": "L3_jumpDistance_frameRateIndependence",
+   "threshold": "within 1 frame at 30 Hz at speed 21.0 m/s (0.70 m) of the 120 Hz run",
+   "worst": "worst 0.275 m; hz30=11.801 hz60=11.985 hz120=12.075 hz240=11.991 jitter=12.187",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "dtTests",
+   "name": "L3_landS_frameRateIndependence",
+   "threshold": "within 1 frame at 30 Hz of travel (0.70 m) of the 120 Hz run",
+   "worst": "worst 0.381 m; hz30=2522.317 hz60=2522.219 hz120=2522.170 hz240=2522.071 jitter=2522.551",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "dtTests",
+   "name": "L3_finalS_frameRateIndependence",
+   "threshold": "within 1 frame at 30 Hz of travel (0.70 m) of the 120 Hz run",
+   "worst": "worst 0.450 m; hz30=2598.341 hz60=2598.219 hz120=2598.157 hz240=2598.126 jitter=2598.607",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "dtTests",
+   "name": "L3_laneChangeX_at_0.3s",
+   "threshold": "within 0.05 m of 120 Hz",
+   "worst": "worst 0.000 m; hz30=-2.400 hz60=-2.400 hz120=-2.400 hz240=-2.400 jitter=-2.400",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "dtTests",
+   "name": "L3_slideDuration",
+   "threshold": "within 1 frame at 30 Hz (0.034 s) of 120 Hz",
+   "worst": "worst 0.008 s; hz30=0.6999999999999975 hz60=0.6833333333333313 hz120=0.6916666666666749 hz240=0.7000000000000126 jitter=0.6833333333333318",
+   "status": "PASS",
+   "note": ""
+  },
+  {
+   "suite": "dtTests",
+   "name": "package_jumpApex_2.00m_airtime_0.76s",
+   "threshold": "p20: apex 2.00 m (+-0.005), airtime 0.76 s (+-0.002), from the configured v0 and g",
+   "worst": "v0=10.526316 m/s g=27.700831 m/s2 -> apex 2.0000 m, airtime 0.7600 s; measured apex at 120 Hz 1.9998 m",
+   "status": "PASS",
+   "note": ""
+  }
+ ]
+}

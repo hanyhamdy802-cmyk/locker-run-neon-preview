@@ -1,0 +1,15 @@
+import { open } from './lib.mjs';
+const L = +process.argv[2] || 4;
+const { b, p } = await open({ q: 'LOW' });
+const at = [0, 1000, 2500, 5000, 8000, 12000][L - 1] + 5;
+const r = await p.evaluate(([a]) => { const g = __g, S = g.S; g.startRun(77, a); S.invul = 999;
+  for (let i = 0; i < 50; i++) { S.invul = 999; g.upd(1 / 60); } g.render();
+  const groups = {};
+  const key = o => { const m = o.material; const c = m && m.color ? '#' + m.color.getHexString() : 'x'; return (o.isInstancedMesh ? 'inst:' : '') + (m && m.type || '?') + c + (m && m.emissive ? '+' + m.emissive.getHexString() : ''); };
+  g.scene.traverse(o => { if (!o.isMesh) return; const k = key(o); groups[k] = (groups[k] || 0) + 1; });
+  const top = Object.entries(groups).sort((x, y) => y[1] - x[1]).slice(0, 14);
+  const ents = g.entities().filter(e => e.s - S.s < 80).map(e => { let n = 0; e.m && e.m.traverse && e.m.traverse(o => { if (o.isMesh) n++; }); return { t: e.type, meshes: n }; });
+  return { calls: g.info().calls, meshes: Object.values(groups).reduce((a, b) => a + b, 0), mats: Object.keys(groups).length, top, ents };
+}, [at]);
+console.log(JSON.stringify(r, null, 1));
+await b.close();

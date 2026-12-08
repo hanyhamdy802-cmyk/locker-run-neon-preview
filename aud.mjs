@@ -1,0 +1,15 @@
+import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'fs';import path from 'path';
+const s=http.createServer((q,r)=>{const p=path.join('dist',q.url==='/'?'index.html':q.url.split('?')[0]);try{r.setHeader('content-type',p.endsWith('.js')?'text/javascript':p.endsWith('.glb')?'model/gltf-binary':'text/html');r.end(fs.readFileSync(p))}catch{r.statusCode=404;r.end()}}).listen(4186);
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--autoplay-policy=no-user-gesture-required'],headless:true});
+const pg=await b.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));await pg.setViewport({width:390,height:780});
+await pg.evaluateOnNewDocument(()=>{window.__ev=[];const AC=window.AudioContext;const co=AC.prototype.createOscillator,cb=AC.prototype.createBufferSource;AC.prototype.createOscillator=function(){const o=co.call(this);const sv=o.frequency.setValueAtTime.bind(o.frequency);o.frequency.setValueAtTime=(v,t)=>{window.__ev.push(['osc',o.type,Math.round(v),window.__tag||'']);return sv(v,t)};return o};AC.prototype.createBufferSource=function(){const o=cb.call(this);window.__ev.push(['buf','', 0,window.__tag||'']);return o}});
+await pg.goto('http://localhost:4186/',{waitUntil:'load'});await pg.waitForFunction(()=>window.__rider,{timeout:60000});
+await pg.click('#go');await pg.waitForFunction(()=>window.__g.S.run,{timeout:60000});
+const r=await pg.evaluate(()=>{const g=window.__g,S=g.S;const out={};window.__ev.length=0;
+ window.__tag='idle';for(let f=0;f<60*3;f++){S.invul=999;g.upd(1/60)} out.idle=window.__ev.length;window.__ev.length=0;
+ window.__tag='jump';g.act.jump();for(let f=0;f<60*2;f++){S.invul=999;g.upd(1/60)} out.jump=window.__ev.filter(e=>e[3]==='jump').length;
+ window.__tag='long';let coins0=S.coins;for(let f=0;f<60*40;f++){S.invul=999;g.upd(1/60)} out.coinsGained=S.coins-coins0;
+ const ev=window.__ev;out.distinctTones=[...new Set(ev.filter(e=>e[0]==='osc').map(e=>e[1]+':'+e[2]))].slice(0,40);out.bufs=ev.filter(e=>e[0]==='buf').length;
+ window.__tag='crash';window.__ev.length=0;S.invul=0;S.pu.shield=0;let died=false;for(let f=0;f<60*40&&!S.over;f++){g.upd(1/60)} out.died=!!S.over;out.crashEv=window.__ev.length;out.hitTones=[...new Set(window.__ev.filter(e=>e[0]==='osc').map(e=>e[1]+':'+e[2]))];
+ out.audioState=(window.__g&&1);return out});
+console.log(JSON.stringify(r));console.log('errs',JSON.stringify(errs));await b.close();s.close();

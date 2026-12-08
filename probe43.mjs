@@ -1,0 +1,10 @@
+import { open } from './tests/lib.mjs';
+const { b, p } = await open({ w: 390, h: 844, dpr: 2, mobile: true, touch: true });
+const lights = await p.evaluate(() => { const g = __g, out = []; g.scene.traverse(o => { if (o.isLight) out.push({ type: o.type, color: o.color ? o.color.getHexString() : null, intensity: o.intensity, y: +o.position.y.toFixed(1) }); }); return { lights: out, toneMapping: g.renderer.toneMapping, exposure: g.renderer.toneMappingExposure }; });
+console.log('LIGHTS', JSON.stringify(lights));
+const shoot = async (name, fn) => { const st = await p.evaluate(fn); await p.screenshot({ path: '/downloads/' + name + '.png' }); console.log('shot', name, JSON.stringify(st)); };
+const settle = "const g=__g,S=g.S; g.startRun(7,0); S.run=true; for(let i=0;i<300;i++){S.invul=1e9;g.upd(1/60);} S.invul=0;S.pu.shield=0;S.pu.boostT=0; const bn=document.getElementById('banner'); if(bn) bn.style.visibility='hidden';";
+await shoot('jacket_A_default', new Function(`${settle} __g.upd(1/60); __g.render(); return {s:Math.round(__g.S.s)};`));
+await shoot('jacket_B_norim', new Function(`${settle} window.__saved=[]; __g.scene.traverse(o=>{ if(o.isLight && (o.isSpotLight||o.isPointLight)) { window.__saved.push([o,o.intensity]); o.intensity=0; } }); __g.render(); return {zeroed:window.__saved.length};`));
+await shoot('jacket_C_notonemap', new Function("window.__saved.forEach(([o,i])=>o.intensity=i); __g.renderer.toneMapping = 0; __g.renderer.toneMappingExposure = 1; __g.render(); return {tm:__g.renderer.toneMapping};"));
+await b.close(); process.exit(0);

@@ -1,0 +1,22 @@
+import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'fs';import path from 'path';
+const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0];const p=path.join('dist',u==='/'?'index.html':u);try{const d=fs.readFileSync(p);r.setHeader('content-type',p.endsWith('.js')?'text/javascript':p.endsWith('.glb')?'model/gltf-binary':'text/html');r.end(d)}catch{r.statusCode=404;r.end()}}).listen(4222);
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage'],headless:true});
+const pg=await b.newPage();await pg.setViewport({width:200,height:400});const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+await pg.goto('http://localhost:4222/?test=1',{waitUntil:'load'});
+await pg.waitForFunction(()=>window.__g,{timeout:60000});await pg.waitForFunction(()=>window.__rider||window.__avatar,{timeout:60000});
+const r=await pg.evaluate(()=>{const g=window.__g,S=g.S,T=window.__THREE;g.startRun(4321,20);S.invul=999;for(let i=0;i<6;i++)g.step(1/60);
+ const hb=g.headRef(),mx=window.__rider.mixer;mx.setTime(0);mx.update(0);hb.updateMatrixWorld(true);
+ const f=g.sample(S.s);const F=f.F.clone().normalize();
+ const base=hb.quaternion.clone();
+ const q=new T.Quaternion(),hq=new T.Quaternion();
+ const axisAng=(v)=>{const w=v.clone().applyQuaternion(hq).normalize();return Math.acos(Math.max(-1,Math.min(1,w.dot(F))))*180/Math.PI};
+ const axes={'+Z':new T.Vector3(0,0,1),'-Z':new T.Vector3(0,0,-1),'+X':new T.Vector3(1,0,0),'-X':new T.Vector3(-1,0,0)};
+ const at=(deg)=>{q.setFromAxisAngle(new T.Vector3(0,1,0),deg*Math.PI/180);hb.quaternion.copy(base).multiply(q);hb.updateMatrixWorld(true);hb.getWorldQuaternion(hq);
+   const o={};for(const k in axes)o[k]=+axisAng(axes[k]).toFixed(1);return o};
+ const out={zero:at(0)};
+ let best=null;
+ for(let d=-180;d<=180;d+=5){const o=at(d);for(const k in o){if(!best||o[k]<best.ang)best={deg:d,axis:k,ang:o[k]}}}
+ out.best=best;out.atBest=at(best.deg);
+ hb.quaternion.copy(base);hb.updateMatrixWorld(true);
+ return out});
+console.log(JSON.stringify(r));console.log('ERRS'+JSON.stringify(errs));await b.close();srv.close();

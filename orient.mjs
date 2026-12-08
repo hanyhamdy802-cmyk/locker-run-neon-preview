@@ -1,0 +1,18 @@
+import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'fs';import path from 'path';
+const PORT=5167, ROOT=path.resolve('dist');
+const M={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.glb':'model/gltf-binary'};
+const srv=http.createServer((q,r)=>{let p=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]));if(p.endsWith('/'))p+='index.html';if(!fs.existsSync(p)||fs.statSync(p).isDirectory()){r.writeHead(404);return r.end('x');}r.writeHead(200,{'Content-Type':M[path.extname(p)]||'application/octet-stream'});fs.createReadStream(p).pipe(r);}).listen(PORT);
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+const pg=await b.newPage(); await pg.setViewport({width:390,height:844,deviceScaleFactor:2,hasTouch:true,isMobile:true});
+await pg.goto('http://localhost:'+PORT+'/?test=1',{waitUntil:'load'});
+await pg.waitForFunction(()=>window.__g && window.__avatar && window.__avatar.ready,{timeout:60000});
+await new Promise(r=>setTimeout(r,3000));
+const out=await pg.evaluate(()=>{ const pl=window.__g.player; const rows=[];
+  const walk=(o,d)=>{ if(d>6) return; const r=[+o.rotation.x.toFixed(2),+o.rotation.y.toFixed(2),+o.rotation.z.toFixed(2)];
+    if((o.isMesh||o.isSkinnedMesh||o.isBone||o.isGroup||o.isObject3D) && (r[0]||r[1]||r[2])) rows.push({d, t:(o.type||'')+(o.name?':'+o.name:''), rot:r});
+    for(const c of o.children) walk(c,d+1); };
+  walk(pl,0);
+  const skinned=[]; pl.traverse(o=>{ if(o.isSkinnedMesh) skinned.push({name:o.name, bindMode:o.bindMode, bones:(o.skeleton&&o.skeleton.bones||[]).length, rootBone:o.skeleton&&o.skeleton.bones&&o.skeleton.bones[0]&&o.skeleton.bones[0].name}); });
+  return {rows:rows.slice(0,14), skinned:skinned.slice(0,4)}; });
+console.log(JSON.stringify(out,null,1).slice(0,1800));
+await b.close(); srv.close(); process.exit(0);

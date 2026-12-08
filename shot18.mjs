@@ -1,0 +1,25 @@
+import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'fs';import path from 'path';
+const PORT=5228, ROOT=path.resolve('dist');
+const M={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.json':'application/json','.glb':'model/gltf-binary'};
+const srv=http.createServer((q,r)=>{let p=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]));if(p.endsWith('/'))p+='index.html';if(!fs.existsSync(p)){r.writeHead(404);return r.end('x');}r.writeHead(200,{'Content-Type':M[path.extname(p)]||'application/octet-stream'});fs.createReadStream(p).pipe(r);}).listen(PORT);
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+const pg=await b.newPage(); await pg.setViewport({width:390,height:844,deviceScaleFactor:1,isMobile:true,hasTouch:true});
+await pg.goto('http://localhost:'+PORT+'/?test=1',{waitUntil:'load'});
+await pg.waitForFunction(()=>window.__g,{timeout:60000});
+const info=await pg.evaluate(()=>{const g=window.__g;g.startRun(1,0);g.advance(600);
+  const S=600, f=g.sample(S), lane=-1;
+  const grp=g.OB.make(1); const m=grp.m; // the 2.0 m slide gate
+  m.position.copy(f.p).addScaledVector(f.R, lane*2.4); m.quaternion.setFromRotationMatrix(new (g.THREE.Matrix4)().makeBasis(f.R,f.U,f.F));
+  g.scene.add(m);
+  const T=g.THREE;
+  const eye=f.p.clone().addScaledVector(f.F,-7).addScaledVector(f.R,lane*2.4).addScaledVector(f.U,1.62);
+  const tgt=m.position.clone().addScaledVector(f.U,1.0);
+  g.camera.position.copy(eye); g.camera.lookAt(tgt); g.camera.updateMatrixWorld(true); g.render();
+  return {h:grp.h,d:grp.d,slide:grp.slide,panelBottom:+(1.6-0.4).toFixed(2)};});
+console.log(JSON.stringify(info));
+await new Promise(r=>setTimeout(r,1200)); await pg.screenshot({path:'/downloads/sign-front-6385377.png'});
+await pg.evaluate(()=>{const g=window.__g;const T=g.THREE;const f=g.sample(600);
+  const eye=f.p.clone().addScaledVector(f.R,-8.5).addScaledVector(f.F,0).addScaledVector(f.U,1.4);
+  g.camera.position.copy(eye); g.camera.lookAt(f.p.clone().addScaledVector(f.R,-2.4).addScaledVector(f.U,1.0)); g.camera.updateMatrixWorld(true); g.render();});
+await new Promise(r=>setTimeout(r,1200)); await pg.screenshot({path:'/downloads/sign-side-6385377.png'});
+await b.close(); srv.close(); process.exit(0);

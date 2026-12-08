@@ -1,0 +1,13 @@
+import puppeteer from 'puppeteer-core';
+import http from 'http';import fs from 'fs';import path from 'path';
+const s=http.createServer((q,r)=>{let p=path.join('dist',q.url==='/'?'index.html':q.url.split('?')[0]);try{r.end(fs.readFileSync(p))}catch{r.statusCode=404;r.end()}}).listen(4173);
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'],headless:true});
+const pg=await b.newPage();await pg.setViewport({width:390,height:780});
+const errs=[];pg.on('console',m=>{if(m.type()==='error'||m.type()==='warning')errs.push(m.type()+': '+m.text())});pg.on('pageerror',e=>errs.push('pageerror: '+e.message));
+await pg.goto('http://localhost:4173/',{waitUntil:'load'});await new Promise(r=>setTimeout(r,3000));
+const info=await pg.evaluate(()=>{const c=document.querySelector('canvas');return {canvas:!!c,w:c&&c.width,h:c&&c.height,gl2:!!(c&&c.getContext&&0)}});
+await pg.screenshot({path:'/downloads/run1-start.png'});
+await pg.keyboard.press('Space');await pg.mouse.click(195,400);await new Promise(r=>setTimeout(r,4000));
+await pg.screenshot({path:'/downloads/run1-play.png'});
+console.log(JSON.stringify(info),'errors:',errs.length,errs);
+await b.close();s.close();

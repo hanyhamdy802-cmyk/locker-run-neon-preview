@@ -1,0 +1,2 @@
+export const GameConfig = { segmentStep: 2, chunkSteps: 20, lookAhead: 400, retainBehind: 60, laneWidth: 2.4, roadHalfWide: 5.4, gravity: 27.700831, jumpVelocity: 10.526316, slideDuration: 0.7, slideCooldown: 0.1, laneChange: 0.14, maxBankDeg: 11, maxBankLoopDeg: 35, comfortG: 3, reactionMin: { L1: 0.55, L6: 0.35 }, powerUpMinSpacing: 400, g: 9.81 };
+export const PowerUpColors = { shield: 0x3aa0ff, magnet: 0xff5a1a, speed: 0xff9a1f, boost: 0xffd01f }; // all from the section 7.1 palette (blue/white, red/orange, orange, gold)

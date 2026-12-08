@@ -1,0 +1,54 @@
+import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'fs';import path from 'path';
+const PORT=5113, ROOT=path.resolve('dist');
+const M={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.glb':'model/gltf-binary'};
+const srv=http.createServer((q,r)=>{let p=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]));if(p.endsWith('/'))p+='index.html';if(!fs.existsSync(p)||fs.statSync(p).isDirectory()){r.writeHead(404);return r.end('x');}r.writeHead(200,{'Content-Type':M[path.extname(p)]||'application/octet-stream'});fs.createReadStream(p).pipe(r);}).listen(PORT);
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+const pg=await b.newPage(); await pg.setViewport({width:390,height:844,deviceScaleFactor:1,hasTouch:true,isMobile:true});
+pg.on('pageerror',e=>console.log('PAGEERR',String(e).slice(0,200)));
+await pg.goto('http://localhost:'+PORT+'/?test=1',{waitUntil:'load'});
+await pg.waitForFunction(()=>window.__g && window.__avatar && window.__avatar.ready,{timeout:60000});
+await new Promise(r=>setTimeout(r,6000));
+const info=await pg.evaluate(()=>({runMode:window.__runMode&&window.__runMode.clips, neon:!!window.__neonRunner, err:window.__neonRunnerErr||null, rigVisible:window.__rider&&window.__rider.rigRoot.visible}));
+console.log('INFO',JSON.stringify(info));
+await pg.evaluate(()=>{ const g=window.__g; g.startRun(777,0); const bn=document.getElementById('banner'); if(bn){bn.classList.remove('show');bn.style.display='none';} const bt=document.getElementById('boot'); if(bt) bt.classList.add('hidden'); });
+const drive=async(t)=>pg.evaluate((t)=>{ const g=window.__g,S=g.S; let n=0; while(S.s<t && n++<90000){ S.invul=999; g.upd(1/60); } if(window.__composer)window.__composer.render();else g.renderer.render(g.scene,g.camera); return {s:+S.s.toFixed(0),v:+S.speed.toFixed(1)}; },t);
+await drive(600);
+await pg.screenshot({path:'/downloads/chk-behind.png'});
+// side view: park the camera to the runner's right
+const side=await pg.evaluate(()=>{ const g=window.__g,S=g.S,TH=window.__THREE;
+  const pl=g.playerRef(); const p=new TH.Vector3(); pl.getWorldPosition(p);
+  g.camera.position.set(p.x+3.2, p.y+1.5, p.z+0.2); g.camera.lookAt(p.x, p.y+1.05, p.z);
+  if(window.__composer)window.__composer.render();else g.renderer.render(g.scene,g.camera);
+  return {cam:[+g.camera.position.x.toFixed(2),+g.camera.position.y.toFixed(2),+g.camera.position.z.toFixed(2)]}; });
+await pg.screenshot({path:'/downloads/chk-side.png'});
+console.log('SIDE',JSON.stringify(side));
+// shadow measurement: mean luminance of a box under the runner, shadow on vs off
+const sh=await pg.evaluate(()=>{ const g=window.__g,S=g.S,TH=window.__THREE;
+  const pl=g.playerRef(); const p=new TH.Vector3(); pl.getWorldPosition(p);
+  const v=p.clone().project(g.camera); const cw=g.renderer.domElement.width, ch=g.renderer.domElement.height;
+  const cx=Math.round((v.x*.5+.5)*cw), cy=Math.round((-v.y*.5+.5)*ch);
+  const c2=document.createElement('canvas'); c2.width=cw; c2.height=ch; const ctx=c2.getContext('2d');
+  const read=()=>{ if(window.__composer)window.__composer.render();else g.renderer.render(g.scene,g.camera);
+    ctx.clearRect(0,0,cw,ch); ctx.drawImage(g.renderer.domElement,0,0);
+    const w=70,h=90, x=Math.max(0,cx-w/2), y=Math.min(ch-h,cy+10); const d=ctx.getImageData(x,y,w,h).data;
+    let sum=0; for(let i=0;i<d.length;i+=4) sum+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2];
+    return +(sum/(d.length/4)).toFixed(2); };
+  const on=read(); g.riderShadow.visible=false; const off=read(); g.riderShadow.visible=true;
+  return {screenX:cx, screenY:cy, shadowOn:on, shadowOff:off}; });
+console.log('SHADOW',JSON.stringify(sh));
+// slide: keyboard first, then a real touch swipe
+const sl1=await pg.evaluate(()=>{ const S=window.__g.S; S.slide=0; S.slideCd=0; S.y=0;
+  window.dispatchEvent(new KeyboardEvent('keydown',{key:'s'})); return {afterKey:+S.slide.toFixed(2)}; });
+await pg.screenshot({path:'/downloads/chk-slide.png'});
+const st=await pg.evaluate(()=>{ const S=window.__g.S; return {slide:+S.slide.toFixed(2), avatarY:+(window.__rider?window.__rider.avatar.scale.y:0).toFixed(3), rotX:+(window.__rider?window.__rider.avatar.rotation.x:0).toFixed(2)}; });
+console.log('SLIDE_KEY',JSON.stringify(sl1),JSON.stringify(st));
+// real touch swipe down on the stage
+const sl2=await pg.evaluate(()=>{ const S=window.__g.S; S.slide=0; S.slideCd=0; S.y=0; return true; });
+await pg.touchscreen.touchStart(195, 520);
+await pg.touchscreen.touchMove(195, 590);
+await pg.touchscreen.touchMove(195, 640);
+await pg.touchscreen.touchEnd();
+await new Promise(r=>setTimeout(r,60));
+const st2=await pg.evaluate(()=>{ const S=window.__g.S; return {slide:+S.slide.toFixed(2)}; });
+console.log('SLIDE_TOUCH',JSON.stringify(st2));
+await b.close(); srv.close(); process.exit(0);

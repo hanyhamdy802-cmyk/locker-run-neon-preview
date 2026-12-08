@@ -1,0 +1,12 @@
+import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'fs';import path from 'path';
+const miss=[];const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0];const p=path.join('dist',u==='/'?'index.html':u);try{const d=fs.readFileSync(p);r.setHeader('content-type',p.endsWith('.js')?'text/javascript':p.endsWith('.glb')?'model/gltf-binary':p.endsWith('.css')?'text/css':'text/html');r.end(d)}catch{miss.push(u);r.statusCode=404;r.end()}}).listen(4251);
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage'],headless:true});
+const pg=await b.newPage();await pg.setUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1');await pg.setViewport({width:390,height:844,deviceScaleFactor:3,isMobile:true,hasTouch:true});
+const errs=[],warns=[],fails=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error')errs.push(m.text());if(m.type()==='warning')warns.push(m.text())});
+pg.on('requestfailed',r=>fails.push(r.url()));pg.on('response',r=>{if(r.status()>=400)miss.push(r.status()+' '+r.url())});
+await pg.evaluateOnNewDocument(()=>{try{localStorage.setItem('lr6q','MEDIUM')}catch(e){}});await pg.goto('http://localhost:4251/',{waitUntil:'load'});
+await pg.waitForFunction(()=>window.__g,{timeout:60000});await pg.waitForFunction(()=>window.__rider||window.__avatar,{timeout:60000});
+const boot=await pg.evaluate(()=>({boot:document.getElementById('boot').classList.contains('hidden'),start:!document.getElementById('start').classList.contains('hidden'),canvas:document.getElementById('c').width+'x'+document.getElementById('c').height}));
+await new Promise(r=>setTimeout(r,1500));
+console.log(JSON.stringify({boot,errs,warns,fails,miss}));
+await b.close();srv.close();process.exit(0);
