@@ -196,3 +196,37 @@ jump and during a boost, pulls through obstacles (no occlusion test - a design q
 `artifacts/` holds the proof frames: `trueframe-1.png` (composer frame, current look), `magnet-flight.mp4`
 (15 fps, 6.7 s, 320x692 - made BEFORE the composer rule and before the flight correction, so it needs redoing),
 `leth-red-L1..6.png` and `leth-plain-L1..6.png` (the six-and-six lethality proof), `banner-*.png` (splash timing).
+
+## 02:47 - animation speed driver LANDED (quick half), and what is left of its proof
+`RUN_REF_SPEED = 14` (next to PLAYER_MODEL) and the rig update now reads:
+`const rate = Math.max(.12, S.speed / RUN_REF_SPEED); window.__runRate = rate; window.__runMode.mixer.update(dt * rate);`
+Continuous function of ground speed, no threshold, no step: the legs follow the speed from the first frame of the ramp.
+`window.__runRate` is exposed so the rate can be read at any moment.
+Measured on the real page (composer path, loop and composer frame counts equal): driver rate 0.86 at 12 m/s, 1.01 at
+30 m/s, 3.43 at 48 m/s. The 70 m/s sample did not land because the loop's own speed model overwrites an injected
+S.speed before the rate is computed - measure at a DISTANCE where the model's speed is the target instead of injecting.
+STILL TO PROVE (next actions, in order):
+1. A frame from the ramp at about 10/30/50/70 m/s showing a different cycle rate at each. Note: this environment's
+   software renderer runs the real loop at 1-3 fps, so a frame-rate-based animation proof cannot be made here - it
+   needs a machine with a real GPU, or the frames must be produced by stepping the sim manually in test mode and
+   rendering each step through the composer.
+2. No foot slide: mark where the planted foot touches the deck and check it does not travel with the road between two
+   consecutive contacts at one speed.
+3. Arms on the same clock (they are on the same mixer, so they follow the same rate; confirm visually).
+The two-cycle jog/sprint blend hook: the rate line above IS the hook. When the second cycle lands, blend it into that
+same rate function across a speed band about a second wide.
+
+## Two notes from main 02:45-02:46 that a successor must not chase
+- The jump-then-slide trap is DOWNGRADED: the full escape-lane pass found 49 pairs over four seeds and ZERO forced -
+  every one is a centre-lane obstacle then a centre-lane bar with both side lanes free throughout, so a lane change
+  answers it at any point, including after takeoff. It is a generator spacing rule worth one condition, not a fairness
+  bug, and it sits below animation, contrast, resume and the floating feet.
+- The served bundle changed under the reviewer to main-CW3bWvwr.js (173,817 bytes, sha256 d8e898cd) from the B4_tfdmQ
+  build the first sweep measured, while main stayed untouched at 193bf72. Something other than this work is publishing
+  that bundle. Do not chase it; check who serves the page before trusting a sweep against it.
+
+## Order as of 02:46 (later instructions win)
+animation driver (landed) -> L5 player contrast + L6 road readability as ONE pass -> resume -> floating feet and glow
+pool -> landscape lock -> generator spacing rule -> frame-level sky, lamps and edge-line bloom.
+Baseline for the contrast pass: sky 0.251, deck 0.064, sidewalk 0.141 (peak 0.752), rim 0.217. Test points: L5 at
+69 m and 169 m, L6 at speed.
