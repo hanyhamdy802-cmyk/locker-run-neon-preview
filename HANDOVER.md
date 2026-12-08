@@ -688,3 +688,16 @@ CURRENT STATE: too strong. The smear now reads as a flat teal floor across the w
 needs a depth of 5.4/tan(17.8) = 16.8 m to fit in frame; the camera sits 5.2 m back. So both kerbs at his feet cannot be
 in frame without a follow distance near 17 m or a horizontal FOV near 92 deg (vertical 135 deg at this aspect). Neither is
 acceptable: both flatten the speed read. The surface has to carry the read, not the framing.
+
+## 12:09 - PER-EMITTER COLUMNS IN (staging main-OwYpG2yb.js)
+
+Global cross-road wash is OFF (main 12:07: a uniform tint is not a reflection). In its place: buildChunk now lays a 0.62 m
+wide smear under every 4 m of both kerb lines, running from the line toward the camera, fading out in 4 m, broken by a
+ripple texture (reflTex: 23 bands over 256 px with a vertical fade, alpha masked at the u edges). Material per emitter
+family (kerbReflMat, cyan). Textured + uv only, so bake() merges them cleanly - no vertex colours involved.
+Frames: /downloads/shots/col-1-330.jpg shows black asphalt with cyan smears hanging under the kerbs; the teal slab of
+wet4-1-330 is gone.
+STILL MISSING from main's 12:07 list: lane-dash smears (the build has no lane dashes - edge lines only), the player's red
+pool (redPool exists in the source but was switched off at 01:13 by the owner's own «شيلي النور الاحمر من تحته»; main now
+wants it back - CONFLICT, needs the owner's word), rain streaks, and the per-emitter columns for cars and pickups (pickups
+do not appear in these frames at all).

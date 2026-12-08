@@ -264,6 +264,19 @@ const glowTex = (() => { const c = document.createElement('canvas'); c.width = 6
 const glowMat = new THREE.MeshBasicMaterial({ map: glowTex, color: 0x22d3ee, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .34 }); /* was .32 as a cheap bloom substitute; real bloom exists now, so the painted glow only bridges the gap between bar and reflection */
 /* wet asphalt answer to the kerb (main 23:29): per-bar reflection quads, built with the chunk. Additive, vertex-alpha
    falloff across the width, so the road answers each bar instead of staying matte black under it. */
+/* 2026-12-08 wet road, per-emitter columns (main 12:07): a reflection is a vertical smear hanging under its own light,
+   never a tint across the road. The texture carries the fade (bright at the source end, gone 4 m toward the camera) and a
+   high-frequency ripple so the column breaks into dashes like water instead of a smooth gradient. Colour comes from the
+   material, one per emitter family, so these merge cleanly in bake(). */
+const reflTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d');
+  for (let y = 0; y < 256; y++) { const v = y / 255, fade = Math.pow(v, 1.7), band = .5 + .5 * Math.sin(y * .62 + Math.sin(y * .11) * 2.4);
+    g.fillStyle = 'rgba(255,255,255,' + (fade * band).toFixed(3) + ')'; g.fillRect(0, y, 64, 1); }
+  g.globalCompositeOperation = 'destination-in';
+  const gr = g.createLinearGradient(0, 0, 64, 0); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.22, 'rgba(0,0,0,1)'); gr.addColorStop(.78, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 256);
+  const t = new THREE.CanvasTexture(c); return t; })();
+const reflMat = (hex, op) => new THREE.MeshBasicMaterial({ map: reflTex, color: hex, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false });
+const kerbReflMat = reflMat(0x3fe6ff, .85);
 const wetMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
 /* main 01:06 (the concept's wet road): long soft streaks over the whole asphalt, not just under the kerbs. One tiling texture,
    additive, tinted by the level's horizon colour, drawn over the road surface - the broad sheen the reference has, for one
@@ -749,15 +762,15 @@ function buildChunk(ci) { const pg = [];
   const sm = mk(strip, null, sidx, orangeMat); sm.material = stripMat; grp.add(sm);
   /* wet reflection under every lit bar: a mirrored quad on the road surface, the bar's own length, reaching REFL metres in
      from the kerb, additive, alpha falling off across the width so it fades into the asphalt instead of ending in a line. */
-  { const REFL = 5.6, ROWS = 10, rp = [], rc = [], ri = []; /* 2026-12-08 wet road: the smear is the surface. At 4.8% peak it was invisible, so the near asphalt read as void and on a bend the frame said the rider was off the road. The two smears now meet past the centre line, so the deck reads as a wet floor across its whole width while the middle stays dark. */
+  { const REFL = 5.0, ROWS = 10, rp = [], rc = [], ri = []; /* 2026-12-08 wet road: the smear is the surface. At 4.8% peak it was invisible, so the near asphalt read as void and on a bend the frame said the rider was off the road. The two smears now meet past the centre line, so the deck reads as a wet floor across its whole width while the middle stays dark. */
     for (let j = 0; j < n - 1; j++) { /* art port item 3: the every-other-2 m skip was the dashes in the edge strip and its halo ribbon; both are continuous now */
       const f0 = pts[i0 + j], f1 = pts[i0 + j + 1];
       for (const sd of [-1, 1]) { const base = rp.length / 3;
-        for (let r = 0; r < ROWS; r++) { const t = r / (ROWS - 1), a = .16 * Math.pow(1 - t, .9);
+        for (let r = 0; r < ROWS; r++) { const t = r / (ROWS - 1), a = .065 * Math.pow(1 - t, 1.8);
           for (const f of [f0, f1]) { const q = f.p.clone().addScaledVector(f.R, sd * (HALF - .02 - t * REFL)).addScaledVector(f.U, .035);
             rp.push(q.x, q.y, q.z); rc.push(.02 * a, .82 * a, 1.0 * a, 1.0); } } /* 2026-12-08: the vertex alpha was multiplied twice - once into the colour here and again by the additive blend (SrcAlpha, One) - so a 17% smear landed at 3% and rendered as nothing. The brightness now rides in the colour alone. */
         for (let r = 0; r < ROWS - 1; r++) { const A = base + r * 2; ri.push(A, A + 1, A + 2, A + 1, A + 3, A + 2); } } }
-    if (ri.length) { const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3));
+    if (false && ri.length) { /* 2026-12-08: the global cross-road wash is OFF. A uniform tint can never look like a reflection - the road is black between the emitters and each light carries its own column (see the column pass below). */ const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3));
       rg.setAttribute('color', new THREE.Float32BufferAttribute(rc, 4)); rg.setIndex(ri);
       const rm2 = new THREE.Mesh(rg, wetMat); rm2.frustumCulled = false; rm2.renderOrder = 2; grp.add(rm2); if (typeof window !== 'undefined') window.__wetAdded = (window.__wetAdded || 0) + 1; } else if (typeof window !== 'undefined') window.__wetEmpty = (window.__wetEmpty || 0) + 1; }
   // lattice girders under the deck (cross-bracing)
@@ -781,6 +794,20 @@ function buildChunk(ci) { const pg = [];
       const nm = new THREE.MeshBasicMaterial({ color: colr, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }); /* 03:00 (L6 readability): the edge lines were fog-attenuated, so at L6 the road had no line past ~60 m and the deck read as black void. fog:false holds the line along the whole visible length; the falloff the owner wants comes from the glow band under it, not from the line dying */
       const ms = new THREE.Mesh(ng, nm); ms.frustumCulled = false; ms.renderOrder = 3; grp.add(ms); };
     mkLine(-(HALF - .10), .20, .80, col); mkLine(HALF - .10, .20, .80, col); /* owner 02:00: edge lines only. The two lane dividers are gone - no markings on the ground except the road-defining edges. */ }
+  /* per-emitter wet columns: under each 4 m span of both kerb lines, a 0.62 m wide smear running from the line toward the
+     camera, fading out in 4 m, rippled by reflTex. Black between columns. This is the wet look the mockup shows. */
+  { const cp = [], cu = [], ci2 = []; const CW = .62, STEP = 2;
+    for (let j = 0; j + STEP < n; j += STEP) { const f0 = pts[i0 + j], f1 = pts[i0 + j + STEP];
+      for (const sd of [-1, 1]) { const base = cp.length / 3;
+        const a = f0.p.clone().addScaledVector(f0.R, sd * (HALF - .14)).addScaledVector(f0.U, .028);
+        const b = f0.p.clone().addScaledVector(f0.R, sd * (HALF - .14 - CW)).addScaledVector(f0.U, .028);
+        const c = f1.p.clone().addScaledVector(f1.R, sd * (HALF - .14)).addScaledVector(f1.U, .028);
+        const d = f1.p.clone().addScaledVector(f1.R, sd * (HALF - .14 - CW)).addScaledVector(f1.U, .028);
+        cp.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, d.x, d.y, d.z);
+        cu.push(0, 1, 1, 1, 0, 0, 1, 0);
+        ci2.push(base, base + 1, base + 2, base + 1, base + 3, base + 2); } }
+    if (ci2.length) { const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3)); cg.setAttribute('uv', new THREE.Float32BufferAttribute(cu, 2)); cg.setIndex(ci2);
+      const cm = new THREE.Mesh(cg, kerbReflMat); cm.frustumCulled = false; cm.renderOrder = 2; grp.add(cm); } }
   /* L5 "industrial tunnel": real side walls, a ceiling and two lines of ceiling lights, built as strips along the track frame. Skipped on loop chunks so the inverted view stays clear. */
   if (levelAt(i0 * DS) === 4) { let loopy = false; for (let j = 0; j < n; j++) if (pts[i0 + j].kind === 'loop') loopy = true;
     if (!loopy) { const TH2 = 6.6, WH = HALF + .5, wp = [], wu = [], wi = [], cp = [], cu = [], ci2 = [], lp = [], lu = [], li = [];
