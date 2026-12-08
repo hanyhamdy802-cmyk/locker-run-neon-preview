@@ -914,3 +914,14 @@ The hit box is now the real body length (4.6-5.5 m), so the general spacing gate
 - Near-camera object dump at s=331 (probe_band2.mjs) lists only player parts between 5 and 5.6 m; nothing plane-like on the road near the lens.
 - Leading suspects for the next run: the wet deck layers in src/main.js ~line 292-306 (long soft streaks, one tiling texture, per-layer view-distance fade) and the 44k-tri MeshLambertMaterial 8b8b8b mesh seen 5.5 m under him in probe_pool.mjs. Bisect by hiding deck layers one at a time and re-rendering the band region (150,760)-(260,910).
 - probe_band2.mjs and probe_pool3.mjs need chrome up in the SAME bash call (bash /tmp/chromeup.sh && node ...), otherwise puppeteer fails to connect: the previous call's chrome is killed when that bash call ends.
+
+## 14:06 — the band is the road surface itself, not an object on it
+- Measured, not guessed: at y=820 the profile across x=40..368 has a trough of 4-9 between x~152 and x~248 against 17-25 on both sides. It is DARKER, sharp-edged, lane wide, widening toward the camera. Main was right.
+- Ruled out by test, each with the same frame and profile:
+  - renderer.shadowMap.enabled is FALSE and no light in the scene has castShadow. It is not a shadow map. Setting castShadow false on every mesh changed the profile by 0.
+  - the 8b8b8b 1.5x3.4 additive quad (redPool) is visible:false; hiding it changes nothing.
+  - g.riderShadow is visible:false by design (owner 01:48 no shadow anywhere); hiding it changes nothing.
+  - hid all 66 transparent additive meshes (MeshBasic + Shader), and each type separately: profile identical.
+  - raycast at the band centre (200,820): first visible hit is the road itself (MeshStandardMaterial 0a0a0b, map, FrontSide) at 4.71 m. Nothing sits above the road there.
+  - road-wet near fade 3.5/12.0 -> 2.5/6.5: zero pixel change, so reverted and re-deployed (staging main-PJRfU7qx.js then the revert bundle).
+- So the band is baked into the road surface: either the road texture (roadTex) has a darker lane strip, or the chunk geometry/material for that lane differs. Next test: render with roadMat.emissive set to 000000 and with roadMat.map null, one at a time, and look at the profile. Then compare the road chunk meshes that share roadMat for a strip mesh.
