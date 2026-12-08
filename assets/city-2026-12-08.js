@@ -533,7 +533,7 @@
     makeSet('farLow', geo, facadeMat(texFar, [1.0, 1.02, 1.1], true), 26);
     makeSet('farTall', geo, facadeMat(texFar, [1.0, 1.02, 1.1], true), 26);
 
-    var stripMat = new T.MeshBasicMaterial({ color: 0xffffff, fog: true, toneMapped: true });
+    var stripMat = new T.MeshBasicMaterial({ color: 0x737373, fog: true, toneMapped: true }); /* main 14:52: the strips were 0xffffff, i.e. 1.0 against a .78 bloom gate, and they were the white mass on the right of the live-play frame. Measured one set at a time: dimming this set alone took the right-hand region from 120.6 mean / 13.65% white to 86.5 / 7.69%; every other city-* set stayed within noise. */
     var crownMat = new T.MeshBasicMaterial({ color: 0xffffff, fog: false, toneMapped: true });
     var cm = new T.InstancedMesh(geo, crownMat, 34);
     cm.name = 'city-crowns'; cm.frustumCulled = false;
