@@ -54,7 +54,7 @@
   var VERT = [
     'attribute vec3 aBase;',
     'attribute vec3 aMeta;',        // x = length (m), y = fall speed (m/s), z = seed 0..1
-    'uniform float uTime, uH, uPx, uAlpha, uNearA, uNearB, uFarA, uFarB, uDepth;',
+    'uniform float uTime, uH, uPx, uAlpha, uNearA, uNearB, uFarA, uFarB, uDepth, uEye;',
     'uniform vec2 uTilt;',
     'varying float vA;',
     'void main(){',
@@ -76,7 +76,8 @@
     '  gl_Position = projectionMatrix * p;',
     '  float nearF = smoothstep(uNearA, uNearB, dist);',
     '  float farF = 1.0 - smoothstep(uDepth * uFarA, uDepth * uFarB, dist);',
-    '  vA = uAlpha * nearF * farF * (0.55 + 0.45 * aMeta.z);',
+    '  float hf = 1.0 - 0.72 * smoothstep(uEye, uEye + 9.0, y);',
+    '  vA = uAlpha * nearF * farF * hf * (0.55 + 0.45 * aMeta.z);',
     '}'
   ].join('\n');
 
@@ -130,6 +131,7 @@
       uTime: { value: 0 },
       uH: { value: H },
       uDepth: { value: D },
+      uEye: { value: H * CFG.eyeDrop },
       uPx: { value: 0.0025 },
       uAlpha: { value: CFG.alpha },
       uNearA: { value: CFG.near[0] },

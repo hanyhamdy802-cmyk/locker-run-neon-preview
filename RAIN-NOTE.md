@@ -25,6 +25,7 @@ One mesh, one additive draw call, 2400 streaks in a box that travels with the ca
 - the fall wraps in the vertex shader from `uTime`, so the field is completely replaced about once a second and nothing reads as glued to the lens
 - streak width is a fixed 1.3 device pixels at any depth, which is what makes it read as fine rain instead of near-fog
 - streaks fade out inside 1.5-3.5 m of the lens and past 13-17 m, so nothing is drawn on the near plane or into the horizon
+- streaks above the camera's eye line fade to about a quarter, so the rain reads over the dark road and the sky stays clean, as in the two approved mockups
 
 It never touches the game: no material, geometry, camera, track or pickup is read or written. It adds one object to `scene` and takes it out again. No function of the game is wrapped. The per-frame update runs from that object's own `onBeforeRender`, and it rebuilds its own `matrixWorld` there, because the renderer updates the scene's matrices before it draws and the game does not leave matrix auto-update on for us to rely on.
 
