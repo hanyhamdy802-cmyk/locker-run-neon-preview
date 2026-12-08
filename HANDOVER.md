@@ -925,3 +925,12 @@ The hit box is now the real body length (4.6-5.5 m), so the general spacing gate
   - raycast at the band centre (200,820): first visible hit is the road itself (MeshStandardMaterial 0a0a0b, map, FrontSide) at 4.71 m. Nothing sits above the road there.
   - road-wet near fade 3.5/12.0 -> 2.5/6.5: zero pixel change, so reverted and re-deployed (staging main-PJRfU7qx.js then the revert bundle).
 - So the band is baked into the road surface: either the road texture (roadTex) has a darker lane strip, or the chunk geometry/material for that lane differs. Next test: render with roadMat.emissive set to 000000 and with roadMat.map null, one at a time, and look at the profile. Then compare the road chunk meshes that share roadMat for a strip mesh.
+
+## 14:08 — three spawner fixes, deployed, census still owed
+All three in src/main.js, built into staging bundle main-Dd0jA4Gt.js (200 from Pages, staging.html serves it). Source pushed to src-2026-12-08.
+1. Pair rule, line 1026: was `const rr2 = rng() < redP; const ov = carAt(so2, 2, rr2);` (second car rolled its own lethal independently). Now reads the lethal flag of the car spawned immediately before it and takes the opposite:
+   `const firstLethal = !!(ents.length && ents[ents.length - 1] && ents[ents.length - 1].lethal); const rr2 = !firstLethal; const ov = carAt(so2, 2, rr2);`
+   So the second car of a pair is the red twin exactly when the first was not: never two lethal, never none, no second roll. No extra rng draw, so the generator's stream and therefore density are unchanged.
+2. Block spawn, line 1014: removed the primitive branch. Was `const ov = hash01(so * 3.7 + 11.3) < .16 ? OB.make(1, false) : carAt(so, 1, rr);` now `const ov = carAt(so, 1, rr);`. Every block spawn is a car from the deck.
+3. Hit padding, line 1954: `.35` at each end -> `.12` on both bounds. Lateral test untouched.
+OWED NEXT RUN: the pair census re-measure (34 identified pairs, count lethal 0 / 1 / 2). Not done because the run hit its limit. Also re-check that the 16% block change did not shift the measured hazard rate, and the full play pass L1-L6.
