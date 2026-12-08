@@ -28,9 +28,9 @@
 
   var CFG = {
     // bands: [from s, to s, setback min, setback max, height min, height max, instances per side]
-    near: { back: 60, ahead: 260, setBack: [24, 48], hLow: [6, 22], hTall: [24, 40], spacing: [26, 40], tallChance: 0.16 },
-    mid: { back: 40, ahead: 440, setBack: [60, 150], hLow: [30, 78], hTall: [78, 140], spacing: [40, 70], tallChance: 0.45 },
-    far: { back: 140, ahead: 700, setBack: [110, 420], hLow: [85, 150], hTall: [150, 250], spacing: [50, 95], tallChance: 0.45 },
+    near: { back: 60, ahead: 260, setBack: [27, 50], wRange: [9, 20], dim: 0.86, hLow: [6, 22], hTall: [24, 40], spacing: [26, 40], tallChance: 0.16 },
+    mid: { back: 40, ahead: 440, setBack: [60, 150], wRange: [14, 28], dim: 0.95, hLow: [30, 78], hTall: [78, 140], spacing: [40, 70], tallChance: 0.45 },
+    far: { back: 140, ahead: 700, setBack: [110, 420], wRange: [18, 36], dim: 1.0, hLow: [85, 150], hTall: [150, 250], spacing: [50, 95], tallChance: 0.45 },
     stripChance: 1.0,
     levelDim: 0.26,      // share of near facades that carry a vertical neon strip
     billboardEvery: 210,    // metres between lit billboards
@@ -99,7 +99,7 @@
   // One canvas per band and size class. The facade is painted, the windows are
   // painted on top: no lighting, no second mesh, one texture per instance set.
   function facadeTex(o) {
-    var W = 128, H = 256;
+    var W = o.texW || 128, H = o.texH || 256;
     var c = document.createElement('canvas'); c.width = W; c.height = H;
     var x = c.getContext('2d');
     var r = rand(o.seed || 7);
@@ -149,7 +149,7 @@
       x.fillRect(bx, 0, bw, H);
       // a few darker breaks so the band reads as a light behind panes, not a stripe of paint
       for (var q = 0; q < o.rows; q += 1) {
-        if (r() < 0.30) { x.fillStyle = 'rgba(6,10,20,0.55)'; x.fillRect(bx, q * H / o.rows, bw, 1.5); }
+        if (r() < 0.30) { x.fillStyle = 'rgba(6,10,20,0.55)'; x.fillRect(bx, q * H / o.rows, bw, Math.max(1.5, H / 170)); }
       }
     }
     // haze wash: the further the band, the more the whole facade sits in the air
@@ -286,13 +286,13 @@
         s: base + (i / count) * span + (r() - 0.5) * 12,
         side: i % 2 ? 1 : -1,
         setBack: cfg.setBack[0] + r() * (cfg.setBack[1] - cfg.setBack[0]),
-        w: 11 + r() * 18,
+        w: cfg.wRange[0] + r() * (cfg.wRange[1] - cfg.wRange[0]),
         d: 11 + r() * 16,
         h: h,
         yaw: (r() - 0.5) * 0.25,
         tint: (function () {
           var t = CFG.temp[pick(r, CFG.tempW)];
-          var j = 1.02 + r() * 0.14;
+          var j = (1.02 + r() * 0.14) * (cfg.dim || 1);
           t = [t[0] * j, t[1] * j, t[2] * j];
           return band === 'far' ? mix(t, [0.92, 0.96, 1.06], 0.45) : t;
         })(),
@@ -520,10 +520,10 @@
     var base = [0.026, 0.034, 0.058];
     var geo = new T.BoxGeometry(1, 1, 1);
 
-    var texNear = facadeTex({ seed: 3, base: base, cols: 18, rows: 14, lit: 0.46, haze: 0, hazeCol: hazeCol, floorLit: 0.12, bands: 3, bandCol: [0.30, 0.92, 1.00] });
-    var texNearTall = facadeTex({ seed: 5, base: base, cols: 18, rows: 30, lit: 0.40, haze: 0, hazeCol: hazeCol, floorLit: 0.09, bands: 2, bandCol: [1.00, 0.42, 0.78] });
-    var texMid = facadeTex({ seed: 9, base: mix(base, hazeCol, 0.24), cols: 18, rows: 20, lit: 0.38, haze: 0.12, hazeCol: hazeCol, bands: 2, bandCol: [0.82, 0.46, 1.00] });
-    var texMidTall = facadeTex({ seed: 13, base: mix(base, hazeCol, 0.24), cols: 18, rows: 34, lit: 0.34, haze: 0.14, hazeCol: hazeCol, bands: 2, bandCol: [0.34, 0.86, 1.00] });
+    var texNear = facadeTex({ seed: 3, base: base, cols: 18, rows: 14, lit: 0.46, haze: 0, hazeCol: hazeCol, floorLit: 0.12, bands: 3, bandCol: [0.30, 0.92, 1.00], texW: 512, texH: 1024 });
+    var texNearTall = facadeTex({ seed: 5, base: base, cols: 18, rows: 30, lit: 0.40, haze: 0, hazeCol: hazeCol, floorLit: 0.09, bands: 2, bandCol: [1.00, 0.42, 0.78], texW: 512, texH: 1024 });
+    var texMid = facadeTex({ seed: 9, base: mix(base, hazeCol, 0.24), cols: 18, rows: 20, lit: 0.38, haze: 0.12, hazeCol: hazeCol, bands: 2, bandCol: [0.82, 0.46, 1.00], texW: 256, texH: 512 });
+    var texMidTall = facadeTex({ seed: 13, base: mix(base, hazeCol, 0.24), cols: 18, rows: 34, lit: 0.34, haze: 0.14, hazeCol: hazeCol, bands: 2, bandCol: [0.34, 0.86, 1.00], texW: 256, texH: 512 });
     var texFar = facadeTex({ seed: 21, base: mix(base, hazeCol, 0.58), cols: 20, rows: 34, lit: 0.44, haze: 0.42, hazeCol: hazeCol, bands: 1, bandCol: [0.70, 0.88, 1.00] });
 
     makeSet('nearLow', geo, facadeMat(texNear, [1.0, 1.0, 1.0]), 28);
