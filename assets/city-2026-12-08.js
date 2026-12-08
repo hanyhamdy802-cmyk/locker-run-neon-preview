@@ -39,6 +39,7 @@
     hazeBlue: [0.09, 0.17, 0.29],
     neon: [
       [0.24, 0.90, 1.00],   // cyan
+      [1.00, 0.52, 0.16],   // orange
       [0.78, 0.42, 1.00],   // violet
       [1.00, 0.74, 0.30],   // gold
       [0.35, 0.55, 1.00],   // ice blue
@@ -92,13 +93,13 @@
     }
     // window grid
     var cw = W / o.cols, ch = H / o.rows;
-    var ww = cw * (o.winW || 0.5), wh = ch * (o.winH || 0.42);
+    var ww = cw * (o.winW || 0.62), wh = ch * (o.winH || 0.52);
     for (var j = 0; j < o.rows; j++) {
       var floorLit = r() < (o.floorLit || 0.06);
       for (var i = 0; i < o.cols; i++) {
         var on = floorLit ? r() < 0.9 : r() < o.lit;
         if (!on) { x.fillStyle = 'rgba(6,10,20,0.85)'; x.fillRect(i * cw + (cw - ww) / 2, j * ch + (ch - wh) / 2, ww, wh); continue; }
-        var warm = r() < 0.7;
+        var warm = r() < 0.62;
         var col = warm ? CFG.windowWarm : CFG.windowCool;
         var k = 0.68 + r() * 0.95;
         x.fillStyle = css(mix(o.base, col, 0.72), k);
@@ -130,13 +131,14 @@
       x.fillStyle = 'rgba(120,235,255,0.55)';
       for (var k = 0; k < 4; k++) if (r() < 0.6) x.fillRect(i * 10 + 1, H - bh + 4 + k * 7, bw - 2, 2);
     }
-    x.fillStyle = 'rgba(255,205,90,0.85)'; x.fillRect(0, H - 26, W, 2);
-    x.font = 'bold 34px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillStyle = '#ffffff'; x.shadowColor = '#37d9ff'; x.shadowBlur = 18;
-    x.fillText('LOCKER', W / 2, 40);
-    x.shadowBlur = 0;
-    x.font = 'bold 13px system-ui,sans-serif'; x.fillStyle = '#ffe08a';
-    x.fillText('RUN THE NIGHT', W / 2, 66);
+    // abstract light bands only: no wordmark, no brand name anywhere in the game
+    x.fillStyle = 'rgba(255,205,90,0.9)'; x.fillRect(0, H - 22, W, 3);
+    for (var b2 = 0; b2 < 5; b2++) {
+      x.fillStyle = 'rgba(120,235,255,' + (0.10 + b2 * 0.05) + ')';
+      x.fillRect(0, 18 + b2 * 9, W, 4);
+    }
+    x.fillStyle = 'rgba(255,120,200,0.55)'; x.fillRect(W * 0.18, 26, W * 0.1, 44);
+    x.fillStyle = 'rgba(255,220,120,0.5)'; x.fillRect(W * 0.62, 30, W * 0.06, 52);
     var t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
     return t;
   }
@@ -263,14 +265,14 @@
       var b = near[k];
       if (r() > CFG.stripChance) continue;
       var col = CFG.neon[(r() * CFG.neon.length) | 0];
-      var strips = r() < 0.3 ? 2 : 1;
+      var strips = r() < 0.55 ? 2 : 1;
       for (var j = 0; j < strips && i < count; j++, i++) {
         var it = {
           host: b, j: j,
-          side: b.side, setBack: b.setBack, h: b.h, w: 0.75, d: 0.75,
+          side: b.side, setBack: b.setBack, h: b.h, w: 0.95, d: 0.95,
           yaw: b.yaw + (j ? 0.42 : 0),
           frac: 0.55 + r() * 0.45, lift: 0.06 + r() * 0.12,
-          tint: [col[0] * 1.35, col[1] * 1.35, col[2] * 1.35]
+          tint: [col[0] * 1.7, col[1] * 1.7, col[2] * 1.7]
         };
         set.items.push(it);
         placeStrip(i, it);
@@ -386,28 +388,27 @@
     var it = b.it;
     var c = G.sample(it.s);
     var yaw = Math.atan2(c.F.x, c.F.z);
-    var py = c.p.y + 13.5;
+    var py = c.p.y + 19.0;
     // a gantry sign spanning the road, facing back at the runner
     b.mesh.position.set(c.p.x, py, c.p.z);
     // face the runner, so the panel never shows as a slab seen edge-on
     var faceYaw = CAM ? Math.atan2(CAM.position.x - c.p.x, CAM.position.z - c.p.z) : yaw + Math.PI;
     b.mesh.rotation.set(0, faceYaw, 0);
-    b.mesh.scale.set(19, 9.5, 1);
-    b.post.position.set(c.p.x, py - 10.5, c.p.z);
+    b.mesh.scale.set(12, 6.0, 1);
+    b.post.position.set(c.p.x, py - 8.6, c.p.z);
     b.post.rotation.set(0, yaw, 0);
-    b.post.scale.set(17, 1.2, 1.2);
+    b.post.scale.set(11, 0.9, 0.9);
   }
 
   function buildSigns() {
     var defs = [
-      { text: 'LOCKER', colour: '#3fe7ff', vertical: false, s: S.s + 95, side: 1, h: 16, w: 9 },
       { text: 'HOTEL', colour: '#ff5fb0', vertical: true, s: S.s + 165, side: -1, h: 14, w: 3.2 },
       { text: '24', colour: '#ffc247', vertical: false, s: S.s + 215, side: 1, h: 5, w: 7 }
     ];
     for (var i = 0; i < defs.length; i++) {
       var d = defs[i];
       var m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: signTex(d.text, d.colour, d.vertical), fog: true, transparent: false, toneMapped: true }));
-      m.material.color.setRGB(1.3, 1.3, 1.3);
+      m.material.color.setRGB(1.0, 1.0, 1.0);
       m.name = 'city-sign' + i; m.frustumCulled = false;
       root.add(m);
       signs.push({ mesh: m, d: d, span: 240 });
@@ -466,11 +467,11 @@
     var base = [0.042, 0.058, 0.098];
     var geo = new T.BoxGeometry(1, 1, 1);
 
-    var texNear = facadeTex({ seed: 3, base: base, cols: 10, rows: 8, lit: 0.36, haze: 0, hazeCol: hazeCol, floorLit: 0.07 });
-    var texNearTall = facadeTex({ seed: 5, base: base, cols: 10, rows: 20, lit: 0.32, haze: 0, hazeCol: hazeCol, floorLit: 0.05 });
-    var texMid = facadeTex({ seed: 9, base: mix(base, hazeCol, 0.24), cols: 12, rows: 14, lit: 0.38, haze: 0.12, hazeCol: hazeCol });
-    var texMidTall = facadeTex({ seed: 13, base: mix(base, hazeCol, 0.24), cols: 12, rows: 26, lit: 0.34, haze: 0.14, hazeCol: hazeCol });
-    var texFar = facadeTex({ seed: 21, base: mix(base, hazeCol, 0.58), cols: 14, rows: 26, lit: 0.44, haze: 0.42, hazeCol: hazeCol });
+    var texNear = facadeTex({ seed: 3, base: base, cols: 12, rows: 9, lit: 0.62, haze: 0, hazeCol: hazeCol, floorLit: 0.07 });
+    var texNearTall = facadeTex({ seed: 5, base: base, cols: 12, rows: 22, lit: 0.56, haze: 0, hazeCol: hazeCol, floorLit: 0.05 });
+    var texMid = facadeTex({ seed: 9, base: mix(base, hazeCol, 0.24), cols: 14, rows: 16, lit: 0.6, haze: 0.12, hazeCol: hazeCol });
+    var texMidTall = facadeTex({ seed: 13, base: mix(base, hazeCol, 0.24), cols: 14, rows: 28, lit: 0.56, haze: 0.14, hazeCol: hazeCol });
+    var texFar = facadeTex({ seed: 21, base: mix(base, hazeCol, 0.58), cols: 16, rows: 28, lit: 0.62, haze: 0.42, hazeCol: hazeCol });
 
     makeSet('nearLow', geo, facadeMat(texNear, [1.05, 1.05, 1.1]), 28);
     makeSet('nearTall', geo, facadeMat(texNearTall, [1.0, 1.02, 1.1]), 10);

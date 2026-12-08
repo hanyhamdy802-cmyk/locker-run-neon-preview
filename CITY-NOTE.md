@@ -33,7 +33,7 @@ Handles it uses: `window.__g` (`scene`, `camera`, `S`, `sample`, `rebases`),
 | near | 24–48 m back, 60 m behind to 260 m ahead | 6–22 m blocks, 24–40 m towers, window grids, vertical neon strips |
 | mid | 60–150 m back | 30–140 m towers, dimmer, fewer strips |
 | far | 110–420 m back | 85–250 m skyline, haze baked into the texture, lit crowns |
-| signs | over the road every 210 m | lit LOCKER gantry billboard, plus two facade signs |
+| signs | over the road every 210 m | abstract lit gantry billboard (no wordmark, no brand name anywhere), plus two generic facade signs |
 | mist | 240 m and 430 m rings | two haze curtains that separate the bands |
 
 Palette: near-black blue facades, warm and cool window dots, cyan / violet / gold /
@@ -41,7 +41,7 @@ magenta strips, everything unlit (`MeshBasicMaterial`), so the game's bloom does
 
 ## Cost
 
-- 206 instanced boxes (5 facade sets + strips + crowns), **2,472 triangles**, **22 draw calls**
+- 209 instanced boxes (6 facade sets + strips + crowns), **2,508 triangles**, **21 draw calls**
   added on top of the level. No lights, no shadow, no geometry rebuild in the frame loop.
 - Six 128×256 canvas textures, generated once at load.
 - Per frame: a recycle pass only when the runner has moved 6 m (a few dozen matrix writes),
@@ -55,6 +55,12 @@ magenta strips, everything unlit (`MeshBasicMaterial`), so the game's bloom does
 Buildings are placed square to the track at their own distance, then pushed outward until they
 are clear of the centreline by their own setback at ±44 m of track. That is what keeps the
 inside of a curve from growing a wall over the kerb.
+
+## No brand name
+
+There is no wordmark anywhere in the module: the billboard is abstract light bands and a
+skyline graphic, and the only text in the whole city is a generic "HOTEL" and a "24".
+If a wordmark is ever added it belongs to a separate, owner-approved surface.
 
 ## What it hides
 
