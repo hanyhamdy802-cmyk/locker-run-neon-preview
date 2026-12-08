@@ -21,7 +21,7 @@ Hany's own working rule, from his WhatsApp at 11:18: «اعملي وارفعي»
 | Build tree (source of truth) | `/downloads/lr-work` (vite project, `src/main.js` is the game) |
 | Push clone (GitHub) | `/tmp/lr-push` — push with `GIT_ASKPASS=/tmp/askpass.sh git push origin HEAD:main` |
 | Live page | https://hanyhamdy802-cmyk.github.io/locker-run-neon-preview/staging.html |
-| Current bundle | **`main-BWXcROEz.js`** (build tag 12081324-kn). Previous: main-C21WIhFd.js (the build Hany was shown at 14:55), before that main-yEMzEluy.js, main-C2_pDe4r.js |
+| Current bundle | **`main-eijBfyqb.js`** (build tag 12081335-ke, 15:36). Previous: main-NiRcUFCx.js, main-BWXcROEz.js (first credit build), main-C21WIhFd.js (the build Hany was shown at 14:55), main-yEMzEluy.js, main-C2_pDe4r.js |
 | Source branch | `src-2026-12-08` on the same GitHub repo |
 | Frames and screenshots | `/downloads/shots/` |
 | The long log of every measurement | `/downloads/lr-work/HANDOVER.md` (this file is the summary; that one is the raw record) |
@@ -121,7 +121,7 @@ cd /tmp/lr-push && git fetch /downloads/lr-work src-2026-12-08:src-2026-12-08 &&
 
 ## 7. State of the build, with every measured number and how it was got
 
-**Current bundle `main-BWXcROEz.js`.** Everything below was measured on a build of that day, mostly on the bundle Hany was shown (`main-C21WIhFd.js`) or the one before it (`main-yEMzEluy.js`). Changes after that delivery: the city-strips colour, and the Meshy / CC BY 4.0 attribution line (see §7a).
+**Current bundle `main-eijBfyqb.js`.** Everything below was measured on a build of that day, mostly on the bundle Hany was shown (`main-C21WIhFd.js`) or the one before it (`main-yEMzEluy.js`). Changes after that delivery: the city-strips colour, and the Meshy / CC BY 4.0 attribution line (see §7a).
 
 ### Look
 - **Road**: matte black asphalt with blue light lying on it, uneven, brighter toward the kerbs. `ROAD_EMIS` is a cool `0x141a24` on all six levels (it was all zeros, so the road had no unlit base at all), `ROAD_TINT` `0x0a0a0b`, roughness .98, metalness 0. `road-wet` module draws streaks: `peak .62`, `fadeNear 3.5`, `fadeFull 12.0`, kerb colour `[.16,.95,1]`.
@@ -149,7 +149,7 @@ The player character is Meshy Free-plan output, which is CC BY 4.0, and credit i
 - `#meshy` on the start screen, under the menu and the level chips, 10.3 px at 412 wide, opacity .5, same type as the build id.
 - `#meshy2` at the bottom of the settings panel, above رجوع, 11.6 px, opacity .6. Shown by `ui.settings()` and hidden by `ui.panel()`, so How to Play, Credits and Privacy do not show it.
 
-Both live in `index.html` as static markup, with the URLs as links styled to inherit the line's colour. Verified in frames at 360x640, 384x832 and 412x915: in view, above the back button, no panel scroll, zero JS errors. Do not move it onto the HUD or into the gameplay frame, and do not delete it: the licence requires the attribution to be visible. `LICENSES.md` still lists only three.js.
+Both live in `index.html` as static markup, with the URLs as links styled to inherit the line's colour. Verified in frames at 360x640, 384x832 and 412x915: in view, above the back button, no panel scroll, zero JS errors. Do not move it onto the HUD or into the gameplay frame, and do not delete it: the licence requires the attribution to be visible. `LICENSES.md` carries the same attribution and a CC BY 4.0 section, and the Credits panel names Meshy and the licence in both languages; the panel links are cyan (`.pbody a`), because default link blue was invisible on the dark panel.
 
 ### UI
 - HUD matches live state at two points. s=384 → L1, 29.0 m/s, 3 lives, 0 coins, score 384, 384 m. s=8202 → L5, 62.0 m/s, 3 lives, 40 coins, score 601, 201 m (= 8202 − 8001, metres into the level). The two distance fields are **score** and **metres into the level**, not metres total.
