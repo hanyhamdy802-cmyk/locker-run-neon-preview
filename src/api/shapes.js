@@ -36,7 +36,7 @@ function defOf(name) {
 const _up = new THREE.Vector3(0, 1, 0);
 
 export function buildShape(name, opts = {}) {
-  const { startS = 0, speed = 24, color = 0x24262f, accent = 0xff6a00, frames = null } = opts;
+  const { startS = 0, speed = 24, color = 0x24262f, accent = 0xb0763a, frames = null } = opts;
   /* `frames(s)` returns the game's own track frame { p, F, R, U } at world metre s. When it is supplied the shape is
      laid on the real road: the ribbon is skipped (a second road surface would z-fight the generated one and drift off it
      where the shape curves) and only the shape's features are placed, following the real centreline. */
@@ -89,7 +89,7 @@ export function buildShape(name, opts = {}) {
 
   /* ---- the shape's own features ---- */
   const steel = new THREE.MeshStandardMaterial({ color: 0x9aa3b2, roughness: .45, metalness: .6, flatShading: true });
-  const glow = new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: .9, roughness: .5, flatShading: true });
+  const glow = new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: .2, roughness: .5, flatShading: true });
   const at = s => { const q = pts[Math.max(0, Math.min(pts.length - 1, Math.round(s)))]; return q; };
   /* world placement of local metre s: the shape's own path, or the game's track when `frames` is given */
   const world = (ls) => {
