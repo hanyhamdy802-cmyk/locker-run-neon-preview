@@ -261,7 +261,7 @@ const THW = [[.55, 1.35], [.8, 1.1], [1.15, .8], [1.3, .9], [.7, 1.2], [1.45, 1.
 const towerMat = new THREE.MeshStandardMaterial({ map: winTex, emissiveMap: winTex, emissive: 0xffffff, emissiveIntensity: 1.3, roughness: .5, metalness: .7 });
 mark('t_win');
 const glowTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 4; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 64, 0); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 4); return new THREE.CanvasTexture(c); })();
-const glowMat = new THREE.MeshBasicMaterial({ map: glowTex, color: 0x22d3ee, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .26 }); /* was .32 as a cheap bloom substitute; real bloom exists now, so the painted glow only bridges the gap between bar and reflection */
+const glowMat = new THREE.MeshBasicMaterial({ map: glowTex, color: 0x22d3ee, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .34 }); /* was .32 as a cheap bloom substitute; real bloom exists now, so the painted glow only bridges the gap between bar and reflection */
 /* wet asphalt answer to the kerb (main 23:29): per-bar reflection quads, built with the chunk. Additive, vertex-alpha
    falloff across the width, so the road answers each bar instead of staying matte black under it. */
 const wetMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
@@ -767,9 +767,9 @@ function buildChunk(ci) { const pg = [];
         for (const sgn of [-1, 1]) { const q = f.p.clone().addScaledVector(f.R, xo + sgn * w / 2).addScaledVector(f.U, .022); np.push(q.x, q.y, q.z); } }
       for (let j = 0; j < n - 1; j++) { const a = j * 2; ni.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
       const ng = new THREE.BufferGeometry(); ng.setAttribute('position', new THREE.Float32BufferAttribute(np, 3)); ng.setIndex(ni);
-      const nm = new THREE.MeshBasicMaterial({ color: colr, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+      const nm = new THREE.MeshBasicMaterial({ color: colr, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }); /* 03:00 (L6 readability): the edge lines were fog-attenuated, so at L6 the road had no line past ~60 m and the deck read as black void. fog:false holds the line along the whole visible length; the falloff the owner wants comes from the glow band under it, not from the line dying */
       const ms = new THREE.Mesh(ng, nm); ms.frustumCulled = false; ms.renderOrder = 3; grp.add(ms); };
-    mkLine(-(HALF - .10), .18, .62, col); mkLine(HALF - .10, .18, .62, col); /* owner 02:00: edge lines only. The two lane dividers are gone - no markings on the ground except the road-defining edges. */ }
+    mkLine(-(HALF - .10), .20, .80, col); mkLine(HALF - .10, .20, .80, col); /* owner 02:00: edge lines only. The two lane dividers are gone - no markings on the ground except the road-defining edges. */ }
   /* L5 "industrial tunnel": real side walls, a ceiling and two lines of ceiling lights, built as strips along the track frame. Skipped on loop chunks so the inverted view stays clear. */
   if (levelAt(i0 * DS) === 4) { let loopy = false; for (let j = 0; j < n; j++) if (pts[i0 + j].kind === 'loop') loopy = true;
     if (!loopy) { const TH2 = 6.6, WH = HALF + .5, wp = [], wu = [], wi = [], cp = [], cu = [], ci2 = [], lp = [], lu = [], li = [];
@@ -1382,11 +1382,11 @@ function onStockRider(gltf) {
   rigRoot.add(m);
   charLean = new THREE.Group(); charLean.add(rigRoot); avatar.add(charLean);
   charLean.position.set(0, 0, 0); charLean.rotation.set(0, 0, 0);
-  const rimMat = new THREE.MeshStandardMaterial({ color: 0x020204, roughness: .95, metalness: 0.0, emissive: 0x000000 });
+  const rimMat = new THREE.MeshStandardMaterial({ color: 0x08070c, roughness: .95, metalness: 0.0, emissive: 0x000000 }); /* 03:00: 0x020204 was indistinguishable from the deck; 0x08070c keeps him black but gives the body a value of its own on the darkest level */
   rimMat.onBeforeCompile = (sh) => {
     sh.uniforms.uRimCol = { value: new THREE.Color(0xff2a1a) };
-    sh.uniforms.uRimPow = { value: 6.2 };
-    sh.uniforms.uRimGain = { value: 0.0 }; /* 02:20: the fresnel term is removed, not turned down - the edge comes from the screen-space outline pass alone, so nothing on the body can speckle. Was 2.20 */
+    sh.uniforms.uRimPow = { value: 4.4 };
+    sh.uniforms.uRimGain = { value: 0.55 }; /* 03:00 (L5 contrast): at 0.0 the body was flat black, so on the dark levels the rider read as a floating outline - the reviewer's 'body goes to zero'. 0.55 with a wider power (4.4) gives the body a dark red edge gradient, so the silhouette has volume; it is on the body, not a halo around it, and it cannot speckle the interior because the term is zero where the surface faces the camera. Was 2.20, then 0.0 */
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vRimN;')
       .replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\n  vRimN = normalize(transformedNormal);');
@@ -1580,7 +1580,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) setPa
 
 // themes
 const tgt = { fog: new THREE.Color(), hor: new THREE.Vector3(), mid: new THREE.Vector3(), hs: new THREE.Color(), hg: new THREE.Color() }; const _sheenC = new THREE.Color();
-function applyTheme(l, snap) { const T = THEME[l]; { const m = T.mid, lum = .2126 * m[0] + .7152 * m[1] + .0722 * m[2]; rimMat.color.set(lum > .3 ? 0x0a0810 : 0xff3b30); } /* outline tone follows the level's road brightness so the silhouette always separates (feel-numbers item 13) */
+function applyTheme(l, snap) { const T = THEME[l]; { const m = T.mid, lum = .2126 * m[0] + .7152 * m[1] + .0722 * m[2]; rimMat.color.set(lum > .3 ? 0x0a0810 : 0xff3b30); } if (window.__outline) { const dark = l >= 4; window.__outline.pass.uniforms.uCore.value = dark ? 1.15 : .95; window.__outline.pass.uniforms.uHalo.value = dark ? .90 : .62; } /* 03:00 (L5 player contrast): L5 and L6 are the levels where the background drops under the rim, so the outline gets a higher core and a stronger halo there. Per-level, set from the theme, so the floor travels with the level instead of being one global value */ /* outline tone follows the level's road brightness so the silhouette always separates (feel-numbers item 13) */
   /* the fog is the sky's horizon colour, not a separate dark tint: anything far away dissolves into the sky instead of
      ending in a hard black band at the horizon (the band was the sky's below-horizon colour showing through). */
   { /* night fog (02:2x): the old expression added +0.35/+0.252/+0.157 before the 1.35 gain, which is why the runtime fog was #ffdba0 - brighter than the road - and why the distance read as cream instead of night. The fog now follows the level's horizon colour and is clamped to the road's own brightness, so nothing far away is ever lighter than the asphalt. */
@@ -1778,7 +1778,7 @@ function update(dt) {
    things (kerb bars, coins, signs, HUD-lit world) bloom and the asphalt stays dark. */
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(Math.max(2, innerWidth), Math.max(2, innerHeight), { type: THREE.UnsignedByteType, depthBuffer: true, stencilBuffer: false })); /* swiftshader: half-float targets render nothing; byte targets work (proved by a plain RT readback) */
 composer.addPass(new RenderPass(scene, camera));
-const bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.90, 0.42, 0.88); /* owner 01:52 «شيلي ظل النيون من علي الرصيف»:
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.72, 0.30, 0.52); /* 03:00 (main 02:55, measured on the palette): the gate was 0.88 in linear luminance and nothing in the game is that bright - cyan 0.61, gold 0.53, magenta 0.27, the player's red 0.23 - so no neon element ever bloomed and every glow in the frame was painted geometry. Gate at 0.52 lets the kerb bars, the edge lines and the coins through while the asphalt (0.05-0.07) stays out. Strength .90 -> .72 and radius .42 -> .30 so the halo bleeds without washing the deck grey. */ /* owner 01:52 «شيلي ظل النيون من علي الرصيف»:
    the halo over the pavement was the bloom pass, not a lit surface - bloom ignores geometry and bleeds outward from the bright
    kerb bars. Threshold 0.70 -> 0.88 keeps the bars themselves lit while stopping the halo from crossing the kerb. */ /* main 01:05: radius .30 gave every glow a hard edge. .62 at a lower threshold is the soft halo the concept has - coins and kerb bars bleed instead of being cut out */
 composer.addPass(bloomPass);

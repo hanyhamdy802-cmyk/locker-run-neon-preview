@@ -230,3 +230,64 @@ animation driver (landed) -> L5 player contrast + L6 road readability as ONE pas
 pool -> landscape lock -> generator spacing rule -> frame-level sky, lamps and edge-line bloom.
 Baseline for the contrast pass: sky 0.251, deck 0.064, sidewalk 0.141 (peak 0.752), rim 0.217. Test points: L5 at
 69 m and 169 m, L6 at speed.
+
+## 03:05 - successor run: what changed, what is measured, what is NOT done
+
+Build state: branch wip-2026-12-08, committed locally on top of 9342f5c. NOT pushed - this run had no GitHub
+credentials (see "Publishing" at the end). dist/ is built and matches the source in this commit.
+
+### Changed in src/main.js
+1. **Bloom gate.** `new UnrealBloomPass(..., 0.90, 0.42, 0.88)` -> `(..., 0.72, 0.30, 0.52)`. Main's finding at
+   02:55: the third argument is a linear-luminance gate and the whole palette sits under it (cyan 0.61, gold 0.53,
+   magenta 0.27, player red 0.23), so nothing in the game ever bloomed. This is the change that should make the
+   kerb bars, edge lines and coins glow for the first time. It has NOT been checked in motion for shimmer.
+2. **L5 player contrast.** Two parts, both per-level:
+   - the body's fresnel rim is back on at gain 0.55 with power 4.4 (it was 0.0, which is why the body went to zero
+     on L5 and only the outline floated); body colour 0x020204 -> 0x08070c.
+   - `applyTheme` raises the screen-space outline's uCore to 1.15 and uHalo to 0.90 on L5 and L6 (0.95 / 0.62 below).
+   Measured on a composer frame, L5 at 8082 m (52.1 m/s), 412x915 dpr1: rim peak **0.4149**, road behind the player
+   mean **0.0128** - a 32x step. Before this run the same measurement path gave rim 0.217 against a road of 0.064
+   on L1, so the floor moved. L6 was NOT measured: the capture batch ran out of wall clock.
+3. **L6 road readability.** Edge-line material gets `fog: false` (fog was eating the line with distance, which is why
+   the deck read as void at L6), opacity .62 -> .80, width .18 -> .20, and the painted glow band .26 -> .34.
+   The deck itself is untouched: it stays matte black, as the owner asked.
+4. **Landscape.** `#rot` overlay in index.html: in landscape under 600 px tall the stage is hidden and a
+   "rotate back to portrait" card is shown, so the game can no longer collapse into a 232 px strip with black bars
+   and streaks painting across them. Portrait lock by another name; no fullscreen/orientation API is used.
+5. **Menu level buttons.** 3 columns instead of 6, min-height 54 px, font 20 px, lifted off the bottom edge with
+   `margin-bottom: max(16px, env(safe-area-inset-bottom))`. Was 39x33 px on the edge.
+
+### NOT done, in main's order
+1. **Bar spacing rule (the L5 972 m choke).** Main's spec is exact and this run did not implement it: bar-to-bar
+   spacing >= slide cycle (0.8 s) x that level's top speed x 1.15 margin -> L5 about 57 m, L6 about 67 m, derived per
+   level. Bars are placed in three separate passes (src/main.js around 935 the pattern gate, 1058 the 6th/7th
+   conversion, and the generated chunks), so the honest place for it is one post-pass over the chunk's entity list
+   that drops any bar closer than the gap to the previous bar, never a hand-edit of the four L5 bars. Prove by
+   re-running the sweep and printing the spacings in metres and in seconds against the slide cycle.
+2. **Resume «كمّل · L6».** Not investigated. Handler is `$('cont').onclick` at src/main.js ~1952:
+   `startRun(LEVEL_SEED[cp()], LVSTART[cp()] + 5)`. The level row starts 3 m earlier (`LV[i] + 2`) and works, so the
+   difference is inside launchRun's atS path, not the button. Reproduce by seeding localStorage `lr6cp = 5` and
+   pressing the continue button.
+3. **Glow pool / floating feet.** `redPool.visible = false` and `riderShadow.visible = false` are already in the
+   source, so the red pool the reviewer still sees in L1 and L5 is NOT those two objects. It has to be found on a
+   frame before anything is changed; do not add another kill switch blindly.
+4. **Animation visual proof** (four frames across the ramp + no-foot-slide). The harness for it exists in this run:
+   `measure.mjs` boots one browser, seeks a level, and can call `window.__silhouetteMask()` + `window.__composer.render()`
+   synchronously and `gl.readPixels` the result, which is how the numbers above were taken without a screenshot.
+   Stepping the sim is `window.__g.upd(dt)`.
+
+### Harness notes for the next run
+- `measure.mjs '<json tasks>' <dpr>`: tasks are `{name, level, dist, out}`. One browser boot (~45-90 s under
+  swiftshader), then each task costs ~30 s. A `page.screenshot` at dpr2 costs another ~30 s, so batch tasks and do
+  not run two browsers in parallel - they contend and both miss a 120 s window.
+- Read pixels with `gl.readPixels` right after your own `composer.render()` in the same JS task, not after a
+  screenshot; that is what keeps the measurement honest and fast.
+- The L1 baseline from this harness (dpr1): road behind the player 0.0439, rim peak 0.2561, edge profile
+  0.068/0.035/0.021/0.021/0.017 along the road.
+
+### Publishing
+This run had no GitHub credential. `git push` to the preview repo fails with "could not read Username"; there is no
+ssh key, no gh login, and the vault's "GitHub token (locker push)" entry is write-only so it cannot be read into a
+shell. The predecessor pushed as the user's account, so the route exists but the credential does not reach a task
+agent. Either main provides a push route, or the built `dist/` has to be uploaded through the GitHub web UI in the
+cloud browser. Nothing was published from this run.

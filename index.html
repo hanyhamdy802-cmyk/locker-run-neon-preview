@@ -27,7 +27,8 @@ button{font:inherit;font-weight:800;font-size:1.05em;padding:.65em 2em;border:0;
 button.sec{background:rgba(255,255,255,.08);color:#7ef2ff;border:1px solid rgba(255,140,40,.55);box-shadow:none}
 .wallet{font-weight:800;color:#7ef2ff;display:flex;gap:1.4em;align-items:center;justify-content:center}.wl{white-space:nowrap}.cn{display:inline-block;width:.85em;height:.85em;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe9a0,#e8a21a);margin-inline-end:.4em;vertical-align:-.1em}.pbody{max-width:90%;text-align:start;line-height:1.7;font-size:.85em;background:rgba(0,0,0,.45);border:1px solid rgba(255,140,40,.35);border-radius:8px;padding:.8em 1em}
 .pbody button{margin:.2em 0;display:block;width:100%;font-size:.9em;padding:.5em 1em}.mrow{display:flex;justify-content:space-between;gap:.6em}.ok{color:#6ee7b7}.no{opacity:.55}
-</style></head><body>
+#rot{display:none;position:fixed;inset:0;z-index:99;background:#05070f;color:#7ef2ff;align-items:center;justify-content:center;text-align:center;font-weight:800;font-size:1.1em;line-height:1.9;padding:24px}@media (orientation:landscape) and (max-height:600px){#rot{display:flex}#stage{visibility:hidden}}</style></head><body>
+<div id="rot">لف الموبايل عمودي<br><span style="font-size:.8em;opacity:.7">Rotate back to portrait</span></div>
 <div id="stage"><canvas id="c"></canvas><div id="slines"></div>
 <div id="hud" class="hidden"><div><i class="cn"></i> <b id="coins">0</b><div class="small" id="pus" style="min-height:1.2em"></div></div><div style="text-align:center"><b id="dist">0</b> <span class="small">النتيجة</span><div class="small" style="opacity:.9"><span id="meters">0</span> م · <b id="lvl">L1</b></div></div><div><b id="spd">0</b> م/ث<div class="small" id="hits" style="letter-spacing:.10em;font-size:15px"></div></div></div>
 <button id="pbtn" class="hidden" aria-label="pause">❚❚</button><button id="mute" aria-label="sound">🔊</button><div id="banner"></div>
