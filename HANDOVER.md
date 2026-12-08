@@ -882,3 +882,8 @@ merged-226.jpg still shows a wide yellow-orange band on the road at the player's
 Merged page, s=226, warm-pixel count in the road band right of the player: road-wet installed 24,595 warm px (mean 110); LOCKER_ROADWET.remove() 523 (mean 144). Frames: shots/band-on.jpg, shots/band-off.jpg. Cause: road-wet colours each streak from its emitter, and the kerb posts are now warm emitters (postMat 0xffcf8a / emissive 0xffb060 at .5) throwing 15-20 m streaks with a 2.7x halo.
 FIX CHOSEN (main asked for a judgement, I said (a)): keep the post warm but drop postMat emissive .5 -> ~.18 so it still reads as a reflector and its streak is short and faint; if the wedge survives, go fully cool neutral. Do NOT put a brightness threshold in road-wet — it would blunt the red tail-light smears the owner's mockup asks for.
 Probe: probe_band.mjs (warm-pixel counter over the band region, road-wet on/off).
+
+## 13:33 — source published, neonV fixed, post fix measured as a NO-OP
+- SOURCE BRANCH: src-2026-12-08 @ b942979c6329072251f7a315c95a1bc8017ca310 on GitHub. The car agent must rebase onto this, not wip 23d0197.
+- neonV fixed in source: setRGB(.42,.17,.70) + toneMapped:false (blue was .95, above the gate). NOT deployed to staging yet.
+- postMat emissive .5 -> .18, deployed in main-BZu2FVzS.js, measured: warm px in the s=226 band 24,595 -> 24,501. NO CHANGE. So the warm wedge is not driven by the post emissive. NEXT PROBE: enumerate road-wet's emitter list at s=226 and print each source's colour + brightness to name the actual warm emitter (it may be a lamp head, not a post). The road-wet agent is also adding a proximity fade, which may be the real fix.
