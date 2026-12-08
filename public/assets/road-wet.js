@@ -36,8 +36,11 @@
     propLen: 15,
     propWide: 1.15,
     propRange: 95,       // metres: props further than this get no streak
-    peak: 0.50,          // alpha ceiling, under the bloom gate on purpose
-    kerbColour: [0.16, 0.95, 1.00]
+    peak: 0.62,          // alpha ceiling, under the bloom gate on purpose
+    kerbColour: [0.16, 0.95, 1.00],
+    fadeNear: 3.5,       // metres from the lens at which a streak is fully faded out
+    fadeFull: 12.0,      // metres from the lens at which a streak is at full strength
+    propWideMax: 1.3,    // a wide streak in the near field reads as a painted slab, so cap it
   };
 
   var T = null, G = null, SCENE = null, CAM = null, S = null, ROAD = null;
@@ -205,7 +208,7 @@
     mesh.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3), 3);
     mesh.renderOrder = 1;
     root.add(mesh);
-    slots = []; for (var i = 0; i < n; i++) slots.push({ x: 0, z: 0, y: 0, baseY: 0, fx: 0, fz: 1, yaw: 0, len: 0, wide: 0, col: [1, 1, 1], k: 1, dirty: true, haveY: false });
+    slots = []; for (var i = 0; i < n; i++) slots.push({ x: 0, z: 0, y: 0, baseY: 0, fx: 0, fz: 1, yaw: 0, len: 0, wide: 0, col: [1, 1, 1], k: 1, fade: 1, dirty: true, haveY: false });
     RC = new T.Raycaster(); RCDIR = new T.Vector3(0, -1, 0);
     stats.draws = 1;
     built = true;
@@ -235,7 +238,7 @@
 
   // bright props already in the scene: lamp heads, signs, tail lights, pickup glow.
   // Read only. Anything within reach of the road gets a streak on the asphalt under it.
-  var found = [];
+  var found = [], placedProps = [];
   function scanProps() {
     found.length = 0;
     if (!SCENE || !CAM) return;
@@ -259,21 +262,54 @@
       // normalise so a streak is a colour, not a light source
       var mx = Math.max(col[0], col[1], col[2]) || 1;
       col = [col[0] / mx, col[1] / mx, col[2] / mx];
-      found.push({ x: p.x, y: p.y, z: p.z, col: col, w: Math.max(0.7, Math.min(2.6, dd * 0.035)) });
+      found.push({ x: p.x, y: p.y, z: p.z, col: col, w: Math.max(0.7, Math.min(CFG.propWideMax, dd * 0.03)) });
     });
   }
 
   function placeProps() {
     if (!found.length) return;
     var i, f, tr, n = Math.min(found.length, CFG.propMax);
+    placedProps.length = 0;
     for (i = 0; i < n; i++) {
       f = found[i];
       tr = nearestTrack(f.x, f.z);
       if (Math.abs(tr.lat) > CFG.halfWidth + 3) continue;      // not over the road
+      var dup = false;
+      for (var q = 0; q < placedProps.length; q++) {
+        if (Math.abs(placedProps[q].s - tr.s) < 7 && Math.abs(placedProps[q].lat - tr.lat) < 2.5) { dup = true; break; }
+      }
+      if (dup) continue;
       var lat = tr.lat * 0.82;                                  // reflections sit inside the source
       var peak = CFG.peak * (f.y > tr.y + 3 ? 0.5 : 0.8);
       place(kerbCount() + i, tr.s, lat, CFG.propLen, f.w, f.col, peak);
+      placedProps.push({ s: tr.s, lat: lat });
     }
+  }
+
+  // A streak seen from a few metres away stops being a streak and becomes a hard-edged
+  // wedge lying at the player's feet. Anything whose nearest point is inside fadeFull of
+  // the lens fades out, reaching nothing at fadeNear. Costs one distance per slot.
+  function applyFade() {
+    if (!CAM || !mesh || !mesh.instanceColor) return;
+    var cp = CAM.position, n = slots.length, i, sl, d, f, dx, dz, t;
+    for (i = 0; i < n; i++) {
+      sl = slots[i];
+      if (!sl.len) continue;
+      d = 1e9;
+      for (t = 0; t <= 1.001; t += 0.5) {           // source end, middle, near end
+        dx = (sl.x - sl.fx * sl.len * t) - cp.x;
+        dz = (sl.z - sl.fz * sl.len * t) - cp.z;
+        var dd = Math.sqrt(dx * dx + dz * dz);
+        if (dd < d) d = dd;
+      }
+      f = (d - CFG.fadeNear) / (CFG.fadeFull - CFG.fadeNear);
+      if (f > 1) f = 1; else if (f < 0) f = 0;
+      f = f * f * (3 - 2 * f);                       // smoothstep
+      sl.fade = f;
+      COL.setRGB(sl.col[0] * sl.k * f, sl.col[1] * sl.k * f, sl.col[2] * sl.k * f);
+      mesh.setColorAt(i, COL);
+    }
+    mesh.instanceColor.needsUpdate = true;
   }
 
   function update() {
@@ -291,6 +327,7 @@
     if (!S || typeof S.s !== 'number') return;
     if (Math.abs(S.s - lastS) > 3) { lastS = S.s; update(); }
     probeStep();
+    applyFade();
   }
 
   // ---------------------------------------------------------------- boot

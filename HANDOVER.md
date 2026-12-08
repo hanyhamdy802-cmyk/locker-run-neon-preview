@@ -887,3 +887,23 @@ Probe: probe_band.mjs (warm-pixel counter over the band region, road-wet on/off)
 - SOURCE BRANCH: src-2026-12-08 @ b942979c6329072251f7a315c95a1bc8017ca310 on GitHub. The car agent must rebase onto this, not wip 23d0197.
 - neonV fixed in source: setRGB(.42,.17,.70) + toneMapped:false (blue was .95, above the gate). NOT deployed to staging yet.
 - postMat emissive .5 -> .18, deployed in main-BZu2FVzS.js, measured: warm px in the s=226 band 24,595 -> 24,501. NO CHANGE. So the warm wedge is not driven by the post emissive. NEXT PROBE: enumerate road-wet's emitter list at s=226 and print each source's colour + brightness to name the actual warm emitter (it may be a lamp head, not a post). The road-wet agent is also adding a proximity fade, which may be the real fix.
+
+## 13:35 — DECISION (main asked me to own it): the L6 spacing gate stays, 0.82 s is the floor
+The hit box is now the real body length (4.6-5.5 m), so the general spacing gate's L6 floor of 0.9 s (65 m centre to centre) leaves 0.82 s of clear road against a 5.5 m body. Decision: ACCEPT 0.82 s as the real floor and do not grow the gate. Reasons: the real-length hit box is the fair car main already accepted; at L6 speed (~69 m/s) 0.82 s of clear road is ~56 m, far more than a lane change needs; and growing the gate would quietly soften difficulty, which is Hany's call, not mine. The deliberate pair keeps its own max(18, 0.60 s) + 5.6 m rule (car agent's fix, proven). If the L1/L2 clear rate comes back poor after the real hit box, that is the moment to revisit this, with the numbers.
+
+## 13:52 run — road strip / disc / road-wet merge
+- Deployed staging bundle `main-BcatTrdj.js` (git push from /tmp/lr-push, 200 from Pages).
+- road-wet f9f4f7e merged at 13:47 and it alone killed the amber: road pixels at s=330 went (84,59,3) warm at 13:44 -> (1,1,1) at 13:47; frame mean (43.9,38.4,26.5) -> (11.6,16.5,26.4). Amber did NOT survive the merge, so road-wet stays in the build.
+- Strip change landed anyway: `src/api/shapes.js` ribbon/glow material accent 0xff6a00 -> 0xb0763a, emissiveIntensity .9 -> .2 (paint, not light). Cannot be shown visually because the amber was already gone before the edit.
+- Blue disc NOT FOUND on staging: raycast at s=331 hits only road/city meshes + invisible `redPool` (PlaneGeometry 1.5x3.4, visible:false) at 4.8-5.3 m. No additive `3aa0ff` quad in the scene. Blue-pixel scan of the road band: 3 px at 13:44, 0 at 13:51. Asked Main for the frame/s he saw it in.
+- Open judgement for Main: road now reads darker than his strip-hidden target crop (target has visible blue asphalt light, mine near black). If he wants it lifted, raise road-wet values, never the bloom.
+- Frames: /downloads/shots/roadcmp3.jpg (target | 13:44 | 13:51), road3-1-330.jpg, roadfixed-1-330.jpg.
+- Next: car-at-distance pair frame on staging for the white body check.
+
+## 13:58 run — road light back
+- Confirmed road-wet IS drawing at s=331: road band (40,500)-(370,900) mean 6.06, 8.4% of pixels above 10/255 as loaded; calling install() a second time took it to 7.77 / 13.0%, so the module draws, weakly. My aAlpha attribute scan found 0 meshes, so the module's streak geometry attribute is named something else (find it before counting streaks again).
+- Change landed: `ROAD_EMIS` in src/main.js was all zeros for every level (the asphalt had no unlit base at all) -> 0x141a24 cool for all six; road-wet `peak` .50 -> .62 in public/assets/road-wet.js. Deployed bundle main-q6yLP2sW.js, road-wet.js served with peak 0.62.
+- Result at s=330, same chase camera: road band mean 6.06 -> 22.12, lit pixels 8.4% -> 81.5%. Frame reads as blue light lying on asphalt, brighter toward the kerbs, falling off into the middle. Frame: /downloads/shots/road4-1-330.jpg, comparison /downloads/shots/roadcmp4.jpg (target | road3 | road4).
+- DEFECT in that frame, not fixed: a straight-edged lighter column under the player running to the bottom of frame. Raycast at s=331 puts a MeshBasicMaterial quad at 5.0 m from the lens at the player's feet, colour 8b8b8b, map, opacity .82, blending 2 (additive), 2 triangles. That is the old pool/sheen plane and it is still in the scene. Also a MeshLambertMaterial 8b8b8b, no map, 44166 tris at 5.5 m under him, identity unknown.
+- probe_pool2.mjs (hides each additive quad / the lambert mesh and re-renders) timed out at 118 s because it fast-forwards 6000 ticks. Next run: cut the tick budget or find a direct s setter, then prove which mesh draws the column and delete it (Main: remove, do not soften). If a pool is wanted it must be a soft radial falloff in his own red, and he wants the frame before it goes in.
+- Source: committed and pushed to src-2026-12-08.
