@@ -24,8 +24,8 @@
 */
 const CFG = {
   edge: 0.42,
-  knee: 0.125,
-  soft: 0.10,
+  knee: 0.055,
+  soft: 0.08,
   colour: [0.50, 0.90, 1.00],
   floor: 0.085,
   dist: 1.5,
@@ -157,6 +157,121 @@ function killRoadPool() {
   if (n) { dbg.__poolKilled = true; console.log('[neon-edges] road light pool off on ' + n + ' meshes'); }
 }
 
+/* ------------------------------------------------------------------
+   Every level in the neon palette.
+   ------------------------------------------------------------------
+   The six eras were each art-directed on their own: level 2 is tan and
+   beige under an orange sky, level 3 is rust and so on. Hany's rule is
+   that every level is matte black defined only by neon
+   ("المراحل كلها هتبقي اسود مطفي متحدد بالنيون بس خطوط هاديه").
+
+   Rather than hand-editing six palettes, this normalises whatever the
+   era builder produced: every surface is pushed to a cool near-black of
+   the same relative brightness, and every emissive is pulled to a calm
+   cool white at reduced strength. Warm beige becomes dark, lit windows
+   stay lit but stop shouting, and the neon edge pass draws the shape.
+
+   Applied to the city group only, so the player, the cars and the UI
+   are untouched. Re-applied on every city swap.
+*/
+const NEON = {
+  base: [0.72, 0.82, 1.0],   // cool tint of the black
+  baseMin: 0.012,
+  baseMax: 0.085,
+  lit: [0.55, 0.86, 1.0],    // calm neon white for anything emissive
+  litGain: 0.55,
+};
+
+function luminance(r, g, b) { return 0.2126 * r + 0.7152 * g + 0.0722 * b; }
+
+function neonise(root) {
+  if (!root || !root.traverse) return 0;
+  const done = new Set();
+  let n = 0;
+  root.traverse((o) => {
+    const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+    for (const m of mats) {
+      if (!m || !m.color || done.has(m)) continue;
+      if (m.isMeshBasicMaterial && !m.emissive) {
+        // glow strips and additive overlays keep their colour, they are the neon
+        if (m.blending === 2) continue;
+      }
+      done.add(m);
+      n++;
+      const c = m.color;
+      const L = luminance(c.r, c.g, c.b);
+      const t = Math.min(NEON.baseMax, NEON.baseMin + L * 0.11);
+      c.setRGB(NEON.base[0] * t, NEON.base[1] * t, NEON.base[2] * t);
+      if (m.emissive) {
+        const e = m.emissive;
+        const eL = luminance(e.r, e.g, e.b);
+        if (eL > 0.02) {
+          const k = Math.min(1, eL * NEON.litGain);
+          e.setRGB(NEON.lit[0] * k, NEON.lit[1] * k, NEON.lit[2] * k);
+          m.emissiveIntensity = Math.min(m.emissiveIntensity || 1, 1.15);
+        } else {
+          e.setRGB(0, 0, 0);
+        }
+      }
+      m.needsUpdate = true;
+    }
+  });
+  return n;
+}
+
+const SKY = {
+  hor: [0.06, 0.10, 0.20],
+  mid: [0.10, 0.07, 0.22],
+  topc: [0.015, 0.02, 0.045],
+};
+
+function neonSky() {
+  const dbg = window.__dbg;
+  if (!dbg || !dbg.scene) return;
+  dbg.scene.traverse((o) => {
+    const m = o.material;
+    if (!m || !m.uniforms || !m.uniforms.hor || !m.uniforms.topc) return;
+    for (const key of ['hor', 'mid', 'topc']) {
+      const u = m.uniforms[key];
+      if (!u || !u.value) continue;
+      const v = u.value;
+      const c = SKY[key];
+      if (typeof v.setRGB === 'function') v.setRGB(c[0], c[1], c[2]);
+      else if (typeof v.set === 'function') v.set(c[0], c[1], c[2]);
+    }
+  });
+}
+
+function neoniseCity() {
+  const dbg = window.__dbg;
+  if (!dbg || !dbg.scene) return;
+  let group = null;
+  dbg.scene.traverse((o) => {
+    if (!group && o.name && String(o.name).indexOf('city-') === 0) group = o;
+  });
+  if (!group) return;
+  const n = neonise(group);
+  neonSky();
+  if (!dbg.__neonCity) {
+    dbg.__neonCity = true;
+    console.log('[neon-edges] city normalised to the neon palette (' + n + ' materials)');
+  }
+}
+
+function hookCity() {
+  if (window.__swapCity && !window.__swapCity.__neonWrapped) {
+    const orig = window.__swapCity;
+    const wrapped = function () {
+      const g = orig.apply(this, arguments);
+      try { neonise(g); neonSky(); } catch (e) { console.log('[neon-edges] ' + e.message); }
+      return g;
+    };
+    wrapped.__neonWrapped = true;
+    window.__swapCity = wrapped;
+  }
+  neoniseCity();
+}
+
 function findQuad(composer) {
   for (const p of composer.passes) {
     for (const key of Object.keys(p)) {
@@ -225,6 +340,8 @@ function install() {
   killVignette(composer);
   setTimeout(flattenDeck, 1500);
   setTimeout(killRoadPool, 1700);
+  setTimeout(hookCity, 1800);
+  setInterval(hookCity, 4000);
   composer.__neonEdges = pass;
   window.__neonEdges = pass;
   console.log('[neon-edges] installed before bloom');
