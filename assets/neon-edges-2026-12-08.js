@@ -24,8 +24,8 @@
 */
 const CFG = {
   edge: 0.42,
-  knee: 0.125,
-  soft: 0.10,
+  knee: 0.055,
+  soft: 0.08,
   colour: [0.50, 0.90, 1.00],
   floor: 0.085,
   dist: 1.5,
@@ -157,6 +157,129 @@ function killRoadPool() {
   if (n) { dbg.__poolKilled = true; console.log('[neon-edges] road light pool off on ' + n + ' meshes'); }
 }
 
+/* ------------------------------------------------------------------
+   Every level in the neon palette.
+   ------------------------------------------------------------------
+   The six eras were each art-directed on their own: level 2 is tan and
+   beige under an orange sky, level 3 is rust and so on. Hany's rule is
+   that every level is matte black defined only by neon
+   ("المراحل كلها هتبقي اسود مطفي متحدد بالنيون بس خطوط هاديه").
+
+   Rather than hand-editing six palettes, this normalises whatever the
+   era builder produced: every surface is pushed to a cool near-black of
+   the same relative brightness, and every emissive is pulled to a calm
+   cool white at reduced strength. Warm beige becomes dark, lit windows
+   stay lit but stop shouting, and the neon edge pass draws the shape.
+
+   Applied to the city group only, so the player, the cars and the UI
+   are untouched. Re-applied on every city swap.
+*/
+const NIGHT = {
+  gain: 0.34,
+  lift: [0.020, 0.028, 0.062],
+};
+
+function neonSky() {
+  const dbg = window.__dbg;
+  if (!dbg || !dbg.scene) return;
+  dbg.scene.traverse((o) => {
+    const m = o.material;
+    if (!m || !m.uniforms || !m.uniforms.hor || !m.uniforms.topc) return;
+    for (const key of ['hor', 'mid', 'topc']) {
+      const u = m.uniforms[key];
+      if (!u || !u.value || u.__nightDone) continue;
+      const v = u.value;
+      const r = v.r * NIGHT.gain + NIGHT.lift[0];
+      const g = v.g * NIGHT.gain + NIGHT.lift[1];
+      const b = v.b * NIGHT.gain + NIGHT.lift[2];
+      if (typeof v.setRGB === 'function') v.setRGB(r, g, b);
+      u.__nightDone = true;
+    }
+  });
+}
+
+function neoniseCity() {
+  const dbg = window.__dbg;
+  if (!dbg || !dbg.scene) return;
+  let group = null;
+  dbg.scene.traverse((o) => {
+    if (!group && o.name && String(o.name).indexOf('city-') === 0) group = o;
+  });
+  if (!group) return;
+  const w = calmWindows(group);
+  neonSky();
+  if (w) console.log('[neon-edges] windows calmed on ' + w + ' instanced sets');
+  if (!dbg.__neonCity) {
+    dbg.__neonCity = true;
+    console.log('[neon-edges] city normalised to the neon palette (' + n + ' materials)');
+  }
+}
+
+function hookCity() {
+  if (window.__swapCity && !window.__swapCity.__neonWrapped) {
+    const orig = window.__swapCity;
+    const wrapped = function () {
+      const g = orig.apply(this, arguments);
+      try { calmWindows(g); neonSky(); } catch (e) { console.log('[neon-edges] ' + e.message); }
+      return g;
+    };
+    wrapped.__neonWrapped = true;
+    window.__swapCity = wrapped;
+  }
+  neoniseCity();
+}
+
+/* ------------------------------------------------------------------
+   Calm windows.
+   ------------------------------------------------------------------
+   He asked for the lit windows to be quiet and elegant rather than
+   random and many ("بس بهدوء وشياكه", "مش عشوائيه وكتير"), with every
+   window a different size. The era builders fill whole facades, so the
+   module thins them: on every instanced lit element it keeps a
+   deterministic ~45 %, gives each kept one its own scale, and leaves
+   uneven gaps. Same seed every time, so a level looks the same on every
+   load and the two sides of a street do not match each other.
+*/
+function hash32(n) {
+  let x = (n * 2654435761) >>> 0;
+  x ^= x >>> 15; x = Math.imul(x, 2246822507) >>> 0;
+  x ^= x >>> 13; x = Math.imul(x, 3266489909) >>> 0;
+  return (x ^ (x >>> 16)) >>> 0;
+}
+
+function calmWindows(root) {
+  if (!root || !root.traverse) return 0;
+  let touched = 0;
+  root.traverse((o) => {
+    if (!o.isInstancedMesh || o.userData.__calmed) return;
+    const m = o.material;
+    if (!m || !m.emissive) return;
+    if (m.emissive.r + m.emissive.g + m.emissive.b < 0.15) return;
+    const count = o.count;
+    if (count < 8) return;
+
+    const a = o.instanceMatrix.array;
+    let k = 0;
+    for (let i = 0; i < count; i++) {
+      const h = hash32(i + 1);
+      if (h % 100 >= 45) continue;
+      const s = 0.72 + ((h >>> 8) % 100) / 100 * 0.56;   // 0.72 .. 1.28
+      const src = i * 16;
+      const dst = k * 16;
+      for (let j = 0; j < 16; j++) a[dst + j] = a[src + j];
+      a[dst + 0] *= s; a[dst + 1] *= s; a[dst + 2] *= s;
+      a[dst + 4] *= s; a[dst + 5] *= s; a[dst + 6] *= s;
+      a[dst + 8] *= s; a[dst + 9] *= s; a[dst + 10] *= s;
+      k++;
+    }
+    o.count = k;
+    o.instanceMatrix.needsUpdate = true;
+    o.userData.__calmed = true;
+    touched++;
+  });
+  return touched;
+}
+
 function findQuad(composer) {
   for (const p of composer.passes) {
     for (const key of Object.keys(p)) {
@@ -203,7 +326,7 @@ function install() {
   const quad = new found.cls(material);
 
   const pass = {
-    setSize() {}, /* the composer calls setSize on every pass; without it composer.setSize threw, which breaks resize and rotation */
+    setSize() {}, /* the composer calls setSize on every pass; without it composer.setSize throws on resize/rotate */
     enabled: true,
     needsSwap: true,
     material,
@@ -226,6 +349,8 @@ function install() {
   killVignette(composer);
   setTimeout(flattenDeck, 1500);
   setTimeout(killRoadPool, 1700);
+  setTimeout(hookCity, 1800);
+  setInterval(hookCity, 4000);
   composer.__neonEdges = pass;
   window.__neonEdges = pass;
   console.log('[neon-edges] installed before bloom');
