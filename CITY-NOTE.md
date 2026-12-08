@@ -27,6 +27,11 @@ Handles it uses: `window.__g` (`scene`, `camera`, `S`, `sample`, `rebases`),
 
 ## What it draws
 
+Facade textures are sized per band for the distance they are seen from: near band 512x1024,
+mid 256x512, far 128x256, about 4.4 MB of canvas in total. The near volumes are 9-20 m wide and
+sit 27-50 m from the centreline, so the wall a player passes is never closer than about 17 m and
+its window cells stay sharp at that distance.
+
 Coloured facade bands are painted into the facade texture itself, not drawn as separate
 geometry, so they are as wide as the face and survive bloom at distance. Each building also
 carries its own temperature tint (gold, amber, cyan, ice, violet, magenta) through
