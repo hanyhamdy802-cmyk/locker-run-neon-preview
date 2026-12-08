@@ -934,3 +934,12 @@ All three in src/main.js, built into staging bundle main-Dd0jA4Gt.js (200 from P
 2. Block spawn, line 1014: removed the primitive branch. Was `const ov = hash01(so * 3.7 + 11.3) < .16 ? OB.make(1, false) : carAt(so, 1, rr);` now `const ov = carAt(so, 1, rr);`. Every block spawn is a car from the deck.
 3. Hit padding, line 1954: `.35` at each end -> `.12` on both bounds. Lateral test untouched.
 OWED NEXT RUN: the pair census re-measure (34 identified pairs, count lethal 0 / 1 / 2). Not done because the run hit its limit. Also re-check that the 16% block change did not shift the measured hazard rate, and the full play pass L1-L6.
+
+## 14:16 — pair rule now reads a local; census measured at the spawn site
+- src/main.js: `let firstCarLethal = false;` declared just above the pattern branches (line ~1010) and set at each of the five spawn sites (`firstCarLethal = !!e.lethal;`). The pair branch uses `const rr2 = !firstCarLethal;`. The entity-array read is gone.
+- Caught before deploy: in the wall branch the assignment first landed outside the `for` loop where `e` is block scoped. Moved inside the loop. Nothing shipped with it.
+- Probe hook for the census: `window.__pairLog` in the pair branch records {so, so2, first, want, got, lane, lane2}. Set `window.__pairLog = []` before a run.
+- Ground truth, probe_pairs.mjs, one continuous run to 13 002 m: 34 pairs, 34 consistent (got === !first), 0 inconsistent. Split: red first in 4 pairs, red second in 30. So every pair carries exactly one red car.
+- RETRACTED: an earlier heuristic census (nearest preceding obstacle in a different lane within 120 m) read 5 pairs with 0 lethal, 5 with 1, 3 with 2. That pairing matched the wrong cars. The spawn-site log is the truth: 0 / 34 / 0.
+- Hazard rate per level (probe_census3.mjs, same 13 km run, bucketed by S.level at sighting, samples 34.6/41/55.7/58.3/64.5/13.9 s): 0.64 / 0.80 / 1.17 / 1.13 / 1.49 / 1.80 per second against the calibrated 0.70/0.99/1.29/1.49/1.61/1.67. L6's sample is 14 s and level attribution is approximate, so treat the spread as noise until a longer run confirms it. The primitive removal keeps every spawn position and only swaps which car stands there, so it should not move the rate at all.
+- Staging bundle main-CtpVwr02.js. Next: the L1-L6 play pass.
