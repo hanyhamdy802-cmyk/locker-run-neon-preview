@@ -62,8 +62,18 @@ There is no wordmark anywhere in the module: the billboard is abstract light ban
 skyline graphic, and the only text in the whole city is a generic "HOTEL" and a "24".
 If a wordmark is ever added it belongs to a separate, owner-approved surface.
 
-## What it hides
+## The level city is dimmed, not removed
 
-Every non-shader mesh inside `cityRoot` (the level city's merged building/prop batch). The
-level's sea and sky spheres are shader meshes and stay. `remove()` puts them back. If a level's
-props (palms, stalls, spires) need to stay, that is the one line to change in `hideLevelCity()`.
+Every non-shader mesh inside `cityRoot` keeps its props (palms, stalls, spires, landmarks) and is
+pushed down to a silhouette: the batch material's colour and emissive are multiplied by
+`CFG.levelDim` (0.26). The level's sea and sky shader meshes are untouched. `remove()` restores
+the original colours. This is re-applied after every level swap through a wrapper on
+`window.__swapCity`.
+
+## The brand word on the road-side billboard
+
+The game draws its own road-side ad billboard with the brand name on it: `src/main.js`, the
+512x160 canvas texture behind `lockerMat` (the `fillText('LOCKER', ...)` call). That is game
+code, not this module. Until it is removed there, this module hides every mesh whose texture is
+that 512x160 canvas (`hideBrandBoards()`). It is a stopgap, not the fix: the word has to come out
+of `main.js`.

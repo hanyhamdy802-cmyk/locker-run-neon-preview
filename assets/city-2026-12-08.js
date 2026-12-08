@@ -31,7 +31,8 @@
     near: { back: 60, ahead: 260, setBack: [24, 48], hLow: [6, 22], hTall: [24, 40], spacing: [26, 40], tallChance: 0.16 },
     mid: { back: 40, ahead: 440, setBack: [60, 150], hLow: [30, 78], hTall: [78, 140], spacing: [40, 70], tallChance: 0.45 },
     far: { back: 140, ahead: 700, setBack: [110, 420], hLow: [85, 150], hTall: [150, 250], spacing: [50, 95], tallChance: 0.45 },
-    stripChance: 1.0,      // share of near facades that carry a vertical neon strip
+    stripChance: 1.0,
+    levelDim: 0.26,      // share of near facades that carry a vertical neon strip
     billboardEvery: 210,    // metres between lit billboards
     mist: [240, 430],
     floorHalf: 62,
@@ -101,7 +102,7 @@
         if (!on) { x.fillStyle = 'rgba(6,10,20,0.85)'; x.fillRect(i * cw + (cw - ww) / 2, j * ch + (ch - wh) / 2, ww, wh); continue; }
         var warm = r() < 0.62;
         var col = warm ? CFG.windowWarm : CFG.windowCool;
-        var k = 0.68 + r() * 0.95;
+        var k = 0.85 + r() * 1.5;
         x.fillStyle = css(mix(o.base, col, 0.72), k);
         x.fillRect(i * cw + (cw - ww) / 2, j * ch + (ch - wh) / 2, ww, wh);
         if (r() < 0.18) { x.fillStyle = 'rgba(255,255,255,0.45)'; x.fillRect(i * cw + (cw - ww) / 2, j * ch + (ch - wh) / 2, ww, wh * 0.3); }
@@ -272,7 +273,7 @@
           side: b.side, setBack: b.setBack, h: b.h, w: 0.95, d: 0.95,
           yaw: b.yaw + (j ? 0.42 : 0),
           frac: 0.55 + r() * 0.45, lift: 0.06 + r() * 0.12,
-          tint: [col[0] * 1.7, col[1] * 1.7, col[2] * 1.7]
+          tint: [col[0] * 2.3, col[1] * 2.3, col[2] * 2.3]
         };
         set.items.push(it);
         placeStrip(i, it);
@@ -464,14 +465,14 @@
       var f = SCENE.fog.color;
       hazeCol = mix([f.r, f.g, f.b], CFG.hazeBlue, 0.62);
     }
-    var base = [0.042, 0.058, 0.098];
+    var base = [0.026, 0.034, 0.058];
     var geo = new T.BoxGeometry(1, 1, 1);
 
-    var texNear = facadeTex({ seed: 3, base: base, cols: 12, rows: 9, lit: 0.62, haze: 0, hazeCol: hazeCol, floorLit: 0.07 });
-    var texNearTall = facadeTex({ seed: 5, base: base, cols: 12, rows: 22, lit: 0.56, haze: 0, hazeCol: hazeCol, floorLit: 0.05 });
-    var texMid = facadeTex({ seed: 9, base: mix(base, hazeCol, 0.24), cols: 14, rows: 16, lit: 0.6, haze: 0.12, hazeCol: hazeCol });
-    var texMidTall = facadeTex({ seed: 13, base: mix(base, hazeCol, 0.24), cols: 14, rows: 28, lit: 0.56, haze: 0.14, hazeCol: hazeCol });
-    var texFar = facadeTex({ seed: 21, base: mix(base, hazeCol, 0.58), cols: 16, rows: 28, lit: 0.62, haze: 0.42, hazeCol: hazeCol });
+    var texNear = facadeTex({ seed: 3, base: base, cols: 12, rows: 9, lit: 0.3, haze: 0, hazeCol: hazeCol, floorLit: 0.07 });
+    var texNearTall = facadeTex({ seed: 5, base: base, cols: 12, rows: 22, lit: 0.26, haze: 0, hazeCol: hazeCol, floorLit: 0.05 });
+    var texMid = facadeTex({ seed: 9, base: mix(base, hazeCol, 0.24), cols: 14, rows: 16, lit: 0.28, haze: 0.12, hazeCol: hazeCol });
+    var texMidTall = facadeTex({ seed: 13, base: mix(base, hazeCol, 0.24), cols: 14, rows: 28, lit: 0.24, haze: 0.14, hazeCol: hazeCol });
+    var texFar = facadeTex({ seed: 21, base: mix(base, hazeCol, 0.58), cols: 16, rows: 28, lit: 0.34, haze: 0.42, hazeCol: hazeCol });
 
     makeSet('nearLow', geo, facadeMat(texNear, [1.05, 1.05, 1.1]), 28);
     makeSet('nearTall', geo, facadeMat(texNearTall, [1.0, 1.02, 1.1]), 10);
@@ -569,25 +570,49 @@
   }
 
   // ---------------------------------------------------------------- hide / show the level city
-  function hideLevelCity() {
+  // The level's own city keeps its props (palms, stalls, spires, landmarks) so each stage
+  // stays its own place. It is pushed down to a silhouette instead of being removed: the
+  // batch shares one material per mesh, so darkening the material darkens buildings and props
+  // together, and the lit city the player reads is this module's.
+  function dimLevelCity() {
     if (!CITYROOT) return;
     CITYROOT.children.forEach(function (grp) {
       grp.traverse(function (o) {
-        if (!o.isMesh || o.userData.__cityHidden) return;
+        if (!o.isMesh || o.userData.__cityDim) return;
         var m = o.material;
-        if (!m || m.isShaderMaterial) return;         // sea and sky stay
-        if (m.map && m.map.name === 'cityOwn') return; // never our own
-        o.userData.__cityHidden = true;
-        o.userData.__cityWasVisible = o.visible;
-        o.visible = false;
+        if (!m || m.isShaderMaterial) return;           // sea and sky stay
+        if (m.map && m.map.name === 'cityOwn') return;   // never our own
+        o.userData.__cityDim = true;
+        o.userData.__cityWasColour = m.color ? m.color.clone() : null;
+        o.userData.__cityWasEmissive = m.emissive ? m.emissive.clone() : null;
+        if (m.color) m.color.multiplyScalar(CFG.levelDim);
+        if (m.emissive) m.emissive.multiplyScalar(CFG.levelDim * 0.35);
         hidden.push(o);
       });
     });
   }
 
-  function showLevelCity() {
-    hidden.forEach(function (o) { o.visible = o.userData.__cityWasVisible !== false; o.userData.__cityHidden = false; });
+  function restoreLevelCity() {
+    hidden.forEach(function (o) {
+      if (o.userData.__cityWasColour && o.material.color) o.material.color.copy(o.userData.__cityWasColour);
+      if (o.userData.__cityWasEmissive && o.material.emissive) o.material.emissive.copy(o.userData.__cityWasEmissive);
+      o.userData.__cityDim = false;
+    });
     hidden.length = 0;
+  }
+
+  // The game draws its own road-side ad billboard with the brand word on it (src/main.js,
+  // the 512x160 canvas texture). It is not ours to edit, so it is hidden here and reported:
+  // it has to come out of the game code, not just out of this frame.
+  function hideBrandBoards() {
+    if (!SCENE) return;
+    SCENE.traverse(function (o) {
+      if (!o.isMesh || o.userData.__brandHidden) return;
+      var m = o.material;
+      if (!m || !m.map || !m.map.image) return;
+      var im = m.map.image;
+      if (im.width === 512 && im.height === 160) { o.userData.__brandHidden = true; o.visible = false; }
+    });
   }
 
   // ---------------------------------------------------------------- boot
@@ -609,10 +634,10 @@
   }
 
   function install() {
-    if (ready) { if (built) rebuild(); hideLevelCity(); return true; }
+    if (ready) { if (built) rebuild(); dimLevelCity(); hideBrandBoards(); return true; }
     if (!handles()) return false;
     if (!root) { root = new T.Group(); root.name = 'city-neon'; SCENE.add(root); }
-    hideLevelCity();
+    dimLevelCity(); hideBrandBoards();
     rebuild();
     lastS = S.s; lastRebase = G.rebases ? G.rebases() : 0;
     ready = true;
@@ -636,13 +661,25 @@
       if (root.parent) root.parent.remove(root);
       root = null;
     }
-    showLevelCity();
+    restoreLevelCity();
     if (SKY && SKY.userData.__citySky) {
       SKY.material.uniforms.hor.value.copy(SKY.userData.__citySky.hor);
       SKY.material.uniforms.mid.value.copy(SKY.userData.__citySky.mid);
       SKY.userData.__citySky = null;
     }
     console.log('[city] removed');
+  }
+
+  function hookSwap() {
+    if (!window.__swapCity || window.__swapCity.__cityWrapped) return;
+    var orig = window.__swapCity;
+    var wrapped = function () {
+      var r = orig.apply(this, arguments);
+      try { dimLevelCity(); hideBrandBoards(); if (ready) rebuild(); } catch (e) { console.log('[city] ' + e.message); }
+      return r;
+    };
+    wrapped.__cityWrapped = true;
+    window.__swapCity = wrapped;
   }
 
   window.LOCKER_CITY = {
@@ -662,6 +699,7 @@
     try { ok = install(); } catch (e) { console.log('[city] ' + e.message); }
     if (ok) {
       clearInterval(timer);
+      hookSwap();
       var wrap = function () {
         try { tick(); } catch (e) { }
       };
