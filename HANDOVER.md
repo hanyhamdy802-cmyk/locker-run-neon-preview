@@ -795,3 +795,12 @@ City branch lands separately: do not touch the city.
 - OPEN: at 11 m the coin is edge-on most of the time (coin4-zoom) because the coins spin, so the face - and the L - only
   shows for part of the cycle. Options: stop the spin, slow it, or hold the face toward the camera. Needs Main's pick.
 - Still not started: magnet horseshoe (torus .38/.14 -> partial torus + two pole tips), cars, white strip, rain, pickups.
+
+## 12:53 - coins face the camera
+- Spin killed (main: "kill it and hold the face toward the camera"). Per-frame: the coin quaternion is built from a basis -
+  local Y (the face normal) to the line of sight, local Z pinned to world up - so every coin is a flat medallion facing the
+  player and the L stands upright instead of at a random roll. facing measured 1.0 on all sampled instances.
+- The cap UVs rotate the painted face 90 deg on screen, so the L is drawn rotated back (ctx.rotate(PI/2)) and lands upright:
+  face-c1z proves it at 1.1 m. coin6-zoom is the 11 m frame from the build before the rotation fix (L visible but sideways).
+- NOT DONE: magnet horseshoe, cars (outline/tail lights/red columns), white strip, rain, pickup kinds + the 1,442 m hole.
+  Main's priority if short: cars and rain first.

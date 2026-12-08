@@ -443,9 +443,11 @@ const coinFaceTex = (() => { const c = document.createElement('canvas'); c.width
      rider's distance. */
   const rg = g.createRadialGradient(52, 46, 6, 64, 64, 64); rg.addColorStop(0, '#ffd76a'); rg.addColorStop(.6, '#f2b53c'); rg.addColorStop(1, '#d99512');
   g.fillStyle = rg; g.beginPath(); g.arc(64, 64, 64, 0, 7); g.fill();
-  g.fillStyle = '#2a1a02';   /* main 12:46: a real L, bold, filling most of the disc */
+  g.fillStyle = '#2a1a02';   /* main 12:52: the cap UVs rotate the face 90 deg on screen, so the L is drawn rotated back to land upright */
+  g.save(); g.translate(64, 64); g.rotate(Math.PI / 2); g.translate(-64, -64);
   g.fillRect(32, 18, 34, 92);
   g.fillRect(32, 78, 70, 32);
+  g.restore();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
 const coinMat = new THREE.MeshStandardMaterial({ color: 0x8a6a20, emissive: 0xffd24a, emissiveMap: coinFaceTex, emissiveIntensity: .8, metalness: .55, roughness: .3 }); /* main 12:36: at 1.3 the face clipped to a white blob through the bloom pass - the coin has to stay gold */ /* 1.7 threw a halo big enough to sit over the rider's head; the coin itself is bigger now (R .26) so it reads without that */ /* one sharp highlight on the rim instead of a flat glowing disc */
 
@@ -491,6 +493,7 @@ const _spk = new THREE.Vector3(), _ss = new THREE.Vector3(.10, 1, .62), _ss2 = n
 /* coin proximity scale (main 00:05): the coins right in front of the camera were huge overlapping rings at the player's feet.
    A coin shrinks over the last few metres so it is never bigger than about a third of the rider's height on screen. */
 function coinScale(e) { const dz = e.s - S.s; if (dz > 5) return 1; if (dz < -1.5) return 0; return Math.max(.12, Math.min(1, (dz + 1.5) / 6.5)); }
+const _cX = new THREE.Vector3(), _cY = new THREE.Vector3(), _cZ = new THREE.Vector3(), _cM = new THREE.Matrix4();
 const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _s1 = new THREE.Vector3(1, 1, 1), _s0 = new THREE.Vector3(0, 0, 0), _ay = new THREE.Vector3(0, 1, 0);
 const hazMats = {}, obsPool = [], gantPool = [[], [], []];
 const obsInUse = new Set();
@@ -1966,7 +1969,9 @@ function update(dt) {
     Audio.wind(S.speed);
     SpeedFx.set((S.speed - 12.5) / 7); Fx.update(dt, camera); /* 0 below 12.5 m/s, full at 19.5 */
   }
-  { const ang = S.t * 3; _q2.setFromAxisAngle(_ay, ang); for (const c of chunks) { if (!c.im) continue; for (const e of c.cs) { _q.copy(e.q).multiply(_q2); const k = coinScale(e) * Math.min(1, Math.max(0, (_spk.copy(e.p).distanceTo(player.position) - 1.0) / 2.2)); _m4.compose(e.p, _q, e.alive && k > 0.001 ? _sk.set(k, k, k) : _s0); c.im.setMatrixAt(e.i, _m4); } /* main 01:23: the coin itself, not just its reflection, was the yellow blob under his feet - it shrinks away inside 1 m and is gone by 3.2 m */ c.im.instanceMatrix.needsUpdate = true; } }
+  { /* main 12:49 (main: "kill it and hold the face toward the camera"): no spin - every coin's face normal is its local +Y, so the quaternion is the shortest arc from +Y to the line of sight, and the row is a trail of flat medallions facing him instead of a line of flashes */ for (const c of chunks) { if (!c.im) continue; for (const e of c.cs) { const k = coinScale(e) * Math.min(1, Math.max(0, (_spk.copy(e.p).distanceTo(player.position) - 1.0) / 2.2)); _spk.copy(camera.position).sub(e.p).normalize();
+      _cZ.set(0, 1, 0).addScaledVector(_spk, -_spk.y); if (_cZ.lengthSq() < 1e-4) _cZ.set(0, 0, 1); _cZ.normalize();
+      _cX.crossVectors(_spk, _cZ).normalize(); _cM.makeBasis(_cX, _spk, _cZ); _q.setFromRotationMatrix(_cM); _m4.compose(e.p, _q, e.alive && k > 0.001 ? _sk.set(k, k, k) : _s0); c.im.setMatrixAt(e.i, _m4); } /* main 01:23: the coin itself, not just its reflection, was the yellow blob under his feet - it shrinks away inside 1 m and is gone by 3.2 m */ c.im.instanceMatrix.needsUpdate = true; } }
   { for (const c of chunks) { if (!c.rs) continue; for (const e of c.cs) { _spk.set(e.p.x, e.p.y - e.y + .04, e.p.z); const k2 = coinScale(e) * Math.min(1, Math.max(0, (_spk.distanceTo(player.position) - 1.2) / 2.4)); /* main 01:22 (owner twice: «لسه فيه نور تحت رجله»): no coin glow or reflection draws within 1.2 m of the player and it fades in by 3.6 m, so nothing bright ever sits on the ground under him */ _m4.compose(_spk, e.fq, e.alive ? _ss2.set(_ss.x * k2, 1, _ss.z * k2) : _s0); c.rs.setMatrixAt(e.i, _m4); } c.rs.instanceMatrix.needsUpdate = true; } }
   redLight.emissiveIntensity = 1.4 + 1.2 * Math.sin(S.t * 3.2);
   if (S.shake > 0) S.shake -= dt;
