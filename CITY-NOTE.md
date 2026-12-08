@@ -27,6 +27,11 @@ Handles it uses: `window.__g` (`scene`, `camera`, `S`, `sample`, `rebases`),
 
 ## What it draws
 
+Coloured facade bands are painted into the facade texture itself, not drawn as separate
+geometry, so they are as wide as the face and survive bloom at distance. Each building also
+carries its own temperature tint (gold, amber, cyan, ice, violet, magenta) through
+`instanceColor`, so a tower is one material end to end.
+
 | Layer | Where | What |
 |---|---|---|
 | floor | follows the track | dark ribbon so the buildings stand on ground |
@@ -41,7 +46,7 @@ magenta strips, everything unlit (`MeshBasicMaterial`), so the game's bloom does
 
 ## Cost
 
-- 209 instanced boxes (6 facade sets + strips + crowns), **2,508 triangles**, **21 draw calls**
+- 226 instanced boxes (6 facade sets + strips + crowns), **2,712 triangles**, **21 draw calls**
   added on top of the level. No lights, no shadow, no geometry rebuild in the frame loop.
 - Six 128×256 canvas textures, generated once at load.
 - Per frame: a recycle pass only when the runner has moved 6 m (a few dozen matrix writes),
@@ -66,7 +71,8 @@ If a wordmark is ever added it belongs to a separate, owner-approved surface.
 
 Every non-shader mesh inside `cityRoot` keeps its props (palms, stalls, spires, landmarks) and is
 pushed down to a silhouette: the batch material's colour and emissive are multiplied by
-`CFG.levelDim` (0.26). The level's sea and sky shader meshes are untouched. `remove()` restores
+`CFG.levelDim` (0.26). It reaches the level city wherever it lives in the scene, not only
+under `cityRoot`, dims each material once, and re-runs whenever the game rebuilds its city. The level's sea and sky shader meshes are untouched. `remove()` restores
 the original colours. This is re-applied after every level swap through a wrapper on
 `window.__swapCity`.
 
