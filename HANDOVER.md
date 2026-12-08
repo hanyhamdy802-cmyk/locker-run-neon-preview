@@ -750,3 +750,24 @@ car neon outline + red tail lights + red column, rain streaks, pickup kinds (no 
 3. Cars: neon outline, red tail lights, red column under them. 4. The white strip above the bloom gate (not in main.js - hunt the
    shapes/decor module). 5. Rain streaks. 6. Pickup kinds + the 1,442 m hole.
 City branch lands separately: do not touch the city.
+
+## 12:40 - city merged for real, far road fixed, coin medallion, the donut is a magnet
+- CAUGHT: the 12:23 push wrote dist/index.html with the city tag but /tmp/lr-push/staging.html was copied
+  BEFORE that step, so the first composite frames were the old page with no city module. The tag is on the
+  page now (bundle main-BKRs-BgM.js + city-2026-12-08.js + neon-edges). Verify with document.scripts, not by eye.
+- City module: install()/remove() touches only the level city's own facades (their colours go ffffff -> 8b8b8b and
+  are restored on remove). None of mine: kerb strips, edge lines, dashes, coin material, road. Deck pixel mean at
+  330: 5.9/12.5/14.0 before the city, 6.0/11.9/13.3 after - unchanged.
+- FAR ROAD TEAL: root cause is that every deck light is additive and additive has no fog, so a kilometre of glow
+  band + kerb columns + dash smears piled up into a teal slab. fadeFar(mat, near, far) patches onBeforeCompile with
+  a smoothstep on view depth; applied to glowMat (45-165 m), kerbReflMat (40-150 m), dashReflMat (40-150 m). The
+  non-additive lights (kerb strips, edge lines, dashes) are untouched, so the distance is black asphalt with bright
+  lights. Frames: far-1-120/180/330.
+- COIN: R .26 -> .33, flat gold disc, painted dark-gold L, raised rings and 3D L bars removed (they were the rings
+  that made it read as a donut). Emissive .8 / metalness .55 so it stays gold instead of clipping to white through
+  the bloom pass. Frame: coinlive-a (coins at 11 m), coin3-zoom.
+- THE DONUT IS THE MAGNET PICKUP, NOT A COIN: at s=179 there is no coin object in the scene at all, and the orange
+  ring on screen is makePU('magnet') = TorusGeometry(.38,.14), emissive ff5a1a at 1.6. A torus is literally a ring.
+  Nothing changed on the pickups yet; needs Main's call (fill it to a disc, or leave the shape and dim it).
+- Next: cars (outline, red tail lights, red columns), the white strip (not ff6a00 in src/main.js - it lives in a
+  shapes/decor module), rain, pickup kinds, the 1,442 m pickup hole.

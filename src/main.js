@@ -422,28 +422,28 @@ function sample(s) {
 const chunks = []; let builtTo = 0; const world = new THREE.Group(); scene.add(world);
 const coinGeo = (() => { const R = .33, T = .07; /* main 12:20: 66 cm across (was 52) - it has to read as a medallion at the rider's distance, not a dot */
   const parts = [new THREE.CylinderGeometry(R, R, T, 18), new THREE.TorusGeometry(R, .022, 6, 18)];
-  for (const z of [T / 2, -T / 2]) { const bv = new THREE.CylinderGeometry(R * .9, R * .9, .014, 16).rotateX(Math.PI / 2); bv.translate(0, 0, z); parts.push(bv); }
+  /* main 12:33: the two raised rings at .9 R are gone. Each one caught the rim light as a bright band with a dark band beside it,
+     so the face read as concentric rings - the donut - no matter what was painted on it. The face is flat now: one gold disc with
+     the L painted on it, and only the outer torus for an edge. */
   /* the inner ring at .52 R was half of why the coin read as a donut: a ring floating over a dark cap. The face is a filled
      medallion now (see coinFaceTex), so the ring is gone and the disc carries the L. */
-  /* main 23:42: the coins read as yellow blobs. A raised L on both faces gives them a face you can recognise at speed. */
-  { const lw = .042, d = .014;
-    for (const z of [T / 2 + .005, -T / 2 - .005]) {
-      const v = new THREE.BoxGeometry(lw, .17, d); v.translate(-.05, .01, z); parts.push(v);
-      const h = new THREE.BoxGeometry(.135, lw, d); h.translate(-.018, -.065, z); parts.push(h); } }
+  /* main 12:31: the raised 3D L is gone too. Two gold-metal bars with no environment to reflect render as a dark blob in the
+     middle of the face, which is exactly the hole that made the coin a donut. The L is painted on the face now. */
   return mergeGeometries(parts.map(g => g.index ? g.toNonIndexed() : g)); })();
 /* coin face (main 23:42, "give them a visible face"): the cap of the coin carries an emissive L inside a ring, so a coin reads
    as a coin at 30 m instead of a flat gold hexagon. Drawn on the caps' own UV circle, so it needs no extra draw call. */
 const coinFaceTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
-  /* main 12:20: "the coin is a donut". It was a black cap with a gold ring painted on it, so the middle read as a hole. The face
-     is a filled gold medallion now - lit disc, darker outer rim, bright inner ring, and the L cut dark into the gold so the
-     letter still reads at 40 m instead of dissolving into a bright centre. */
-  const rg = g.createRadialGradient(50, 46, 6, 64, 64, 64); rg.addColorStop(0, '#fff3c4'); rg.addColorStop(.55, '#ffd25e'); rg.addColorStop(1, '#c98a12');
-  g.fillStyle = rg; g.beginPath(); g.arc(64, 64, 63, 0, 7); g.fill();
-  g.strokeStyle = '#7a4d05'; g.lineWidth = 7; g.beginPath(); g.arc(64, 64, 56, 0, 7); g.stroke();
-  g.strokeStyle = '#fff6cf'; g.lineWidth = 3; g.beginPath(); g.arc(64, 64, 46, 0, 7); g.stroke();
-  g.fillStyle = '#241705'; g.fillRect(48, 34, 15, 60); g.fillRect(48, 81, 33, 15);
+  /* main 12:31: the face read as a donut - a bright ring around a dark middle. The L was drawn 15 px wide on a 128 px texture,
+     so at 60 px on screen the letter collapsed into a dot and the disc's only readable feature was its rim. The face is a
+     filled gold medallion now, with the L as a bold dark-gold letter across the middle third, so the shape survives at the
+     rider's distance. */
+  const rg = g.createRadialGradient(52, 46, 6, 64, 64, 64); rg.addColorStop(0, '#ffd76a'); rg.addColorStop(.6, '#f2b53c'); rg.addColorStop(1, '#d99512');
+  g.fillStyle = rg; g.beginPath(); g.arc(64, 64, 64, 0, 7); g.fill();
+  g.fillStyle = '#4a2a03';
+  g.fillRect(38, 24, 30, 80);
+  g.fillRect(38, 76, 54, 28);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-const coinMat = new THREE.MeshStandardMaterial({ color: 0x6b5220, emissive: 0xfff0c0, emissiveMap: coinFaceTex, emissiveIntensity: 1.3, metalness: .92, roughness: .24 }); /* 1.7 threw a halo big enough to sit over the rider's head; the coin itself is bigger now (R .26) so it reads without that */ /* one sharp highlight on the rim instead of a flat glowing disc */
+const coinMat = new THREE.MeshStandardMaterial({ color: 0x8a6a20, emissive: 0xffd24a, emissiveMap: coinFaceTex, emissiveIntensity: .8, metalness: .55, roughness: .3 }); /* main 12:36: at 1.3 the face clipped to a white blob through the bloom pass - the coin has to stay gold */ /* 1.7 threw a halo big enough to sit over the rider's head; the coin itself is bigger now (R .26) so it reads without that */ /* one sharp highlight on the rim instead of a flat glowing disc */
 
 /* main 02:31 (owner: «OK, let's see it»): the magnet pull is a real flight, not a vanish. A pulled coin leaves its place,
    travels to the player's chest in 0.15-0.25 s along its own arc (a per-coin lateral bow and its own duration, so a group
