@@ -12,8 +12,20 @@ and no asset from another game is used.
 
 A 3D character model file, 4,980,932 bytes (character build19), loaded at runtime as the player's
 body. It carries two animation clips, `Run` and `Sprint`. It is the only binary asset the game ships;
-every other shape and surface is generated in code. The model's own licensing is being settled
-separately and is not covered by the three.js notice below.
+every other shape and surface is generated in code.
+
+Character model created with Meshy (https://www.meshy.ai) - CC BY 4.0 License
+(https://creativecommons.org/licenses/by/4.0/). Modified for LOCKER RUN: re-rigged, re-materialed,
+re-animated and partly re-weighted.
+
+#### CC BY 4.0 — what that requires, and how this build meets it
+
+The model is output of a Meshy account on the Free plan (no paid subscription, no payment method), and
+Meshy licenses Free-plan output under Creative Commons Attribution 4.0 International. That licence
+permits commercial use and modification, on condition that credit is given, a link to the licence is
+included, and any changes are indicated. All three are done: the attribution above appears in this
+file, on the start screen and in the Settings panel, each with the licence link, and the changes are
+named in it. Nothing suggests Meshy endorses the game.
 
 ### three.js 0.187.0 — MIT
 
