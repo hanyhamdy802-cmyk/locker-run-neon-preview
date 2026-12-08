@@ -211,7 +211,7 @@ function neoniseCity() {
   if (w) console.log('[neon-edges] windows calmed on ' + w + ' instanced sets');
   if (!dbg.__neonCity) {
     dbg.__neonCity = true;
-    console.log('[neon-edges] city normalised to the neon palette (' + n + ' materials)');
+    console.log('[neon-edges] city pass done (normalisation was reverted on this branch: each level keeps its own colour)'); /* the n counter went with the reverted normalisation; this line threw ReferenceError on every install and stopped the game loop */
   }
 }
 
