@@ -66,6 +66,97 @@ void main(){
 }
 `;
 
+/* ------------------------------------------------------------------
+   No shadow, no vignette, no deck banding.
+   ------------------------------------------------------------------
+   Hany's rule is that nothing in this game casts or paints a shadow:
+   "remove any shadow from the game, if a shadow stays it covers the
+   road and can cause a glitch". Three things were still darkening the
+   road:
+
+   1. the grade pass multiplies the frame by a soft vignette
+      (x *= 1 - 0.10*uAmt*dot(q,q)), which reads as dark wedges in the
+      corners and under the player. The term is removed here rather
+      than in the bundle so it survives a rebuild.
+   2. the deck is a MeshStandardMaterial lit per 2 m quad, so each quad
+      shades slightly differently and the road reads as light bands
+      every couple of metres. The deck is swapped for an unlit material
+      with the same texture, which is exactly "matte black, defined only
+      by the neon edges".
+   3. the road sheen plane (an additive teal wash) is pinned off.
+*/
+function killVignette(composer) {
+  for (const p of composer.passes) {
+    const m = p.material;
+    if (!m || !m.fragmentShader || m.fragmentShader.indexOf('uAmt') === -1) continue;
+    if (m.__noVignette) continue;
+    const before = m.fragmentShader;
+    m.fragmentShader = before.replace(
+      /vec2\s+q\s*=\s*vUv\s*-\s*0\.5\s*;\s*x\s*\*=\s*1\.0\s*-\s*0\.10\s*\*\s*uAmt\s*\*\s*dot\(q\s*,\s*q\)\s*;/,
+      ''
+    );
+    if (m.fragmentShader === before) {
+      console.log('[neon-edges] vignette term not found, shader left alone');
+    } else {
+      m.__noVignette = true;
+      m.needsUpdate = true;
+      console.log('[neon-edges] vignette removed');
+    }
+  }
+}
+
+function flattenDeck() {
+  const dbg = window.__dbg;
+  if (!dbg || !dbg.scene || !dbg.roadMat || dbg.__deckFlat) return;
+  const road = dbg.roadMat;
+  let basic = null;
+  dbg.scene.traverse((o) => {
+    if (!basic && o.material && o.material.isMeshBasicMaterial && o.material.map) basic = o.material;
+  });
+  if (!basic) return;
+  const flat = basic.clone();
+  flat.map = road.map || null;
+  flat.color.setHex(0x0a0a0b);
+  flat.fog = true;
+  flat.transparent = false;
+  flat.depthWrite = true;
+  let n = 0;
+  dbg.scene.traverse((o) => {
+    if (o.isMesh && o.material === road) { o.material = flat; n++; }
+  });
+  if (n) {
+    dbg.__deckFlat = flat;
+    console.log('[neon-edges] deck flattened on ' + n + ' meshes');
+  }
+  if (dbg.roadSheenMat) dbg.roadSheenMat.opacity = 0;
+}
+
+/* The road is not allowed a light pool. Each chunk lays a full-width
+   additive white plane on the deck (blending 2, opacity 1, ~10.8 m wide)
+   which brightens the road around the player and reads as a pool of
+   light under his feet - the thing he asked us to remove. The thin cyan
+   edge strips stay; only the full-width white pool goes. */
+function killRoadPool() {
+  const dbg = window.__dbg;
+  if (!dbg || !dbg.scene || dbg.__poolKilled) return;
+  let n = 0;
+  dbg.scene.traverse((o) => {
+    const m = o.material;
+    if (!o.isMesh || !m || !m.isMeshBasicMaterial) return;
+    if (m.blending !== 2 || m.map) return;
+    const c = m.color;
+    if (!c || c.r < 0.95 || c.g < 0.95 || c.b < 0.95) return;
+    const g = o.geometry;
+    if (g.boundingBox === null) g.computeBoundingBox && g.computeBoundingBox();
+    const bb = g.boundingBox;
+    if (!bb) return;
+    if (bb.max.x - bb.min.x < 8) return;
+    o.visible = false;
+    n++;
+  });
+  if (n) { dbg.__poolKilled = true; console.log('[neon-edges] road light pool off on ' + n + ' meshes'); }
+}
+
 function findQuad(composer) {
   for (const p of composer.passes) {
     for (const key of Object.keys(p)) {
@@ -119,6 +210,9 @@ function install() {
       const w = readBuffer.width, h = readBuffer.height;
       const t = material.uniforms.uTexel.value;
       if (t && typeof t.set === 'function') t.set(1 / w, 1 / h);
+      // keep the line one CSS pixel wide on a 2x phone buffer
+      const dpr = window.devicePixelRatio || 1;
+      material.uniforms.uDist.value = CFG.dist * dpr;
       material.uniforms.tDiffuse.value = readBuffer.texture;
       const prev = rnd.getRenderTarget();
       rnd.setRenderTarget(writeBuffer);
@@ -128,6 +222,9 @@ function install() {
   };
 
   composer.passes.splice(1, 0, pass);
+  killVignette(composer);
+  setTimeout(flattenDeck, 1500);
+  setTimeout(killRoadPool, 1700);
   composer.__neonEdges = pass;
   window.__neonEdges = pass;
   console.log('[neon-edges] installed before bloom');
