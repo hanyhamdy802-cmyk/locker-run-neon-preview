@@ -38,8 +38,8 @@
     propRange: 95,       // metres: props further than this get no streak
     peak: 0.62,          // alpha ceiling, under the bloom gate on purpose
     kerbColour: [0.16, 0.95, 1.00],
-    fadeNear: 2.5,       // metres from the lens at which a streak is fully faded out
-    fadeFull: 6.5,      // metres from the lens at which a streak is at full strength
+    fadeNear: 3.5,       // metres from the lens at which a streak is fully faded out
+    fadeFull: 12.0,      // metres from the lens at which a streak is at full strength
     propWideMax: 1.3,    // a wide streak in the near field reads as a painted slab, so cap it
   };
 
