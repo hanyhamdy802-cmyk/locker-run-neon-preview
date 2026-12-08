@@ -279,7 +279,7 @@ const reflMat = (hex, op) => new THREE.MeshBasicMaterial({ map: reflTex, color: 
 const kerbReflMat = reflMat(0x3fe6ff, .85);
 const dashReflMat = reflMat(0x3fe6ff, .55);
 /* 2026-12-08 (main 12:11, measured by the city agent): at 0.9 emissive the bloom composer clips anything that bright to white, and a road of additive dashes becomes a road of white bars. The dashes are painted BELOW the bloom threshold - #0f5f6b at full opacity, not additive - so the core never clips and the halo carries the glow. */
-const dashMat = new THREE.MeshBasicMaterial({ color: 0x3fe6ff, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false });
+const dashMat = new THREE.MeshBasicMaterial({ color: 0x0f5f6b, toneMapped: false, fog: false, side: THREE.DoubleSide }); /* painted below the bloom gate, never additive: a road of additive dashes is a road of white bars */
 const wetMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
 /* main 01:06 (the concept's wet road): long soft streaks over the whole asphalt, not just under the kerbs. One tiling texture,
    additive, tinted by the level's horizon colour, drawn over the road surface - the broad sheen the reference has, for one
@@ -796,7 +796,7 @@ function buildChunk(ci) { const pg = [];
       const ng = new THREE.BufferGeometry(); ng.setAttribute('position', new THREE.Float32BufferAttribute(np, 3)); ng.setIndex(ni);
       const nm = new THREE.MeshBasicMaterial({ color: colr, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }); /* 03:00 (L6 readability): the edge lines were fog-attenuated, so at L6 the road had no line past ~60 m and the deck read as black void. fog:false holds the line along the whole visible length; the falloff the owner wants comes from the glow band under it, not from the line dying */
       const ms = new THREE.Mesh(ng, nm); ms.frustumCulled = false; ms.renderOrder = 3; grp.add(ms); };
-    mkLine(-(HALF - .10), .20, .80, col); mkLine(HALF - .10, .20, .80, col); /* owner 02:00: edge lines only. The two lane dividers are gone - no markings on the ground except the road-defining edges. */ }
+    mkLine(-(HALF - .10), .14, .80, col); mkLine(HALF - .10, .14, .80, col); /* owner 02:00: edge lines only. The two lane dividers are gone - no markings on the ground except the road-defining edges. */ }
   /* 2026-12-08 lane dashes (main 12:09): the road had no markings at all, so it read as an empty black field with no lane,
      no width and no speed cue. Bright cyan dashes down both lane boundaries, each with its own smear hanging toward the
      camera, so the lane reads at 30 m and the dashes carry the speed. Period 4 m on, 4 m off at DS=2. */
@@ -805,10 +805,10 @@ function buildChunk(ci) { const pg = [];
       const f0 = pts[i0 + j], f1 = pts[i0 + j + 1], f2 = pts[Math.max(0, i0 + j - 1)];
       for (const lx of [-LANE / 2, LANE / 2]) {
         const base = dp.length / 3;
-        const a = f0.p.clone().addScaledVector(f0.R, lx - .09).addScaledVector(f0.U, .024);
-        const b = f0.p.clone().addScaledVector(f0.R, lx + .09).addScaledVector(f0.U, .024);
-        const c = f1.p.clone().addScaledVector(f1.R, lx - .09).addScaledVector(f1.U, .024);
-        const d = f1.p.clone().addScaledVector(f1.R, lx + .09).addScaledVector(f1.U, .024);
+        const a = f0.p.clone().addScaledVector(f0.R, lx - .065).addScaledVector(f0.U, .024);
+        const b = f0.p.clone().addScaledVector(f0.R, lx + .065).addScaledVector(f0.U, .024);
+        const c = f1.p.clone().addScaledVector(f1.R, lx - .065).addScaledVector(f1.U, .024);
+        const d = f1.p.clone().addScaledVector(f1.R, lx + .065).addScaledVector(f1.U, .024);
         dp.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, d.x, d.y, d.z);
         di.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
         const base2 = sp.length / 3;
@@ -2038,7 +2038,7 @@ function update(dt) {
    things (kerb bars, coins, signs, HUD-lit world) bloom and the asphalt stays dark. */
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(Math.max(2, innerWidth), Math.max(2, innerHeight), { type: THREE.UnsignedByteType, depthBuffer: true, stencilBuffer: false })); /* swiftshader: half-float targets render nothing; byte targets work (proved by a plain RT readback) */
 composer.addPass(new RenderPass(scene, camera));
-const bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.72, 0.30, 0.52); /* 03:00 (main 02:55, measured on the palette): the gate was 0.88 in linear luminance and nothing in the game is that bright - cyan 0.61, gold 0.53, magenta 0.27, the player's red 0.23 - so no neon element ever bloomed and every glow in the frame was painted geometry. Gate at 0.52 lets the kerb bars, the edge lines and the coins through while the asphalt (0.05-0.07) stays out. Strength .90 -> .72 and radius .42 -> .30 so the halo bleeds without washing the deck grey. */ /* owner 01:52 «شيلي ظل النيون من علي الرصيف»:
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.55, 0.28, 0.78) /* 2026-12-08 (main 12:14): bloom was crossing the road itself - anything bright enough turned the asphalt teal. Gate 0.52 -> 0.78 so only the true emissive cores (kerb strip 2.1, coins 1.05) cross it, strength .72 -> .55 so the halo carries the glow instead of the wash. */; /* 03:00 (main 02:55, measured on the palette): the gate was 0.88 in linear luminance and nothing in the game is that bright - cyan 0.61, gold 0.53, magenta 0.27, the player's red 0.23 - so no neon element ever bloomed and every glow in the frame was painted geometry. Gate at 0.52 lets the kerb bars, the edge lines and the coins through while the asphalt (0.05-0.07) stays out. Strength .90 -> .72 and radius .42 -> .30 so the halo bleeds without washing the deck grey. */ /* owner 01:52 «شيلي ظل النيون من علي الرصيف»:
    the halo over the pavement was the bloom pass, not a lit surface - bloom ignores geometry and bleeds outward from the bright
    kerb bars. Threshold 0.70 -> 0.88 keeps the bars themselves lit while stopping the halo from crossing the kerb. */ /* main 01:05: radius .30 gave every glow a hard edge. .62 at a lower threshold is the soft halo the concept has - coins and kerb bars bleed instead of being cut out */
 composer.addPass(bloomPass);

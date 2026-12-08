@@ -713,3 +713,14 @@ Concentric arcs on the road in the straight frame: candidate found (mipmapped ti
 build also set generateMipmaps=false + ClampToEdge), unverified because that build did not initialise.
 Not started: pickups (nothing spawns in these two frames - needs a spawn census, not a tweak), car outlines / tail lights /
 red columns, rain streaks.
+
+## 12:16 - BLOOM GATE UP, THIN DASHES (staging main-DjPpoJgD.js)
+
+UnrealBloomPass 0.72/0.30/0.52 -> strength .55, radius .28, threshold .78. Asphalt is black between the lights again in both
+frames (/downloads/shots/blm-1-330.jpg, blm-1-250.jpg). Dashes 0.13 m, painted #0f5f6b non-additive; edge lines 0.20 -> 0.14 m.
+REGRESSION ISOLATED: the build that would not initialise differed only by the two ripple-texture lines
+(generateMipmaps=false + ClampToEdgeWrapping). The same dash material initialises fine here, so bake() and the dash pass are
+clean and those two texture lines are the suspect - unexplained, do not re-apply without a health check.
+OPEN: pickup census across a full run (count, distances, frustum), car outlines + tail lights + red columns, rain streaks,
+and the concentric arcs on the road in the straight frame (still unexplained, and not caused by the mipmap change since that
+build never ran).
