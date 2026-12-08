@@ -269,8 +269,11 @@ const glowMat = new THREE.MeshBasicMaterial({ map: glowTex, color: 0x22d3ee, ble
    high-frequency ripple so the column breaks into dashes like water instead of a smooth gradient. Colour comes from the
    material, one per emitter family, so these merge cleanly in bake(). */
 const reflTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d');
-  for (let y = 0; y < 256; y++) { const v = y / 255, fade = Math.pow(v, 1.7), band = .5 + .5 * Math.sin(y * .62 + Math.sin(y * .11) * 2.4);
-    g.fillStyle = 'rgba(255,255,255,' + (fade * band).toFixed(3) + ')'; g.fillRect(0, y, 64, 1); }
+  /* 2026-12-08 (main 12:16): the bands were a ladder - 0..1 modulation cut the column into discrete bars. The ripple now only
+     varies the brightness (0.72..1.0 of the fade) and the fade itself runs to zero, so the column is continuous and dies with
+     distance instead of ending in a step. */
+  for (let y = 0; y < 256; y++) { const v = y / 255, fade = Math.pow(v, 1.35) * (1 - Math.pow(v, 6)), band = .72 + .28 * Math.sin(y * .62 + Math.sin(y * .11) * 2.4);
+    g.fillStyle = 'rgba(255,255,255,' + Math.min(1, Math.max(0, fade * band)).toFixed(3) + ')'; g.fillRect(0, y, 64, 1); }
   g.globalCompositeOperation = 'destination-in';
   const gr = g.createLinearGradient(0, 0, 64, 0); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.22, 'rgba(0,0,0,1)'); gr.addColorStop(.78, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = gr; g.fillRect(0, 0, 64, 256);
@@ -491,7 +494,7 @@ function bakeGeo(mat, need) { // pooled merged geometry with grow-only capacity 
 function bake(grp, pg) { // static batching: all static meshes of a chunk merged per material (hundreds of draw calls -> a handful), written into pooled buffers, no intermediate geometry
   const buckets = new Map(); grp.updateMatrixWorld(true); const out = [];
   /* 2026-12-08: a mesh whose colour lives in per-vertex colour (the wet-road smears) is NOT baked. bakeGeo only carries position/normal/uv, so baking it silently dropped the colour attribute and the mesh drew black - which is why every wet reflection on the road has been invisible. Those meshes stay in the chunk group as their own draw call (one per chunk). */
-  for (const m of [...grp.children]) { if (!m.isMesh || (m.material && m.material.vertexColors)) continue; grp.remove(m); m.updateMatrix(); let arr = buckets.get(m.material); if (!arr) buckets.set(m.material, arr = []); arr.push(m); }
+  for (const m of [...grp.children]) { if (!m.isMesh || m.isInstancedMesh || (m.material && m.material.vertexColors)) continue; /* 2026-12-08: InstancedMesh is isMesh, so bake() was eating the coin instanced meshes - every coin in the game was placed, counted, collected and never drawn. */ grp.remove(m); m.updateMatrix(); let arr = buckets.get(m.material); if (!arr) buckets.set(m.material, arr = []); arr.push(m); }
   for (const [mat, ms] of buckets) { let need = 0; for (const m of ms) need += m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count;
     const g = bakeGeo(mat, need), P = g.attributes.position.array, N = g.attributes.normal.array, U = g.attributes.uv.array; let o = 0, x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
     for (const m of ms) { const geo = m.geometry, pa = geo.attributes.position, na = geo.attributes.normal, ua = geo.attributes.uv, ix = geo.index, cnt = ix ? ix.count : pa.count; _nm.getNormalMatrix(m.matrix);

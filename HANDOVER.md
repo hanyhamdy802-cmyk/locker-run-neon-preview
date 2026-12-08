@@ -724,3 +724,15 @@ clean and those two texture lines are the suspect - unexplained, do not re-apply
 OPEN: pickup census across a full run (count, distances, frustum), car outlines + tail lights + red columns, rain streaks,
 and the concentric arcs on the road in the straight frame (still unexplained, and not caused by the mipmap change since that
 build never ran).
+
+## 12:19 - COIN ROOT CAUSE + RIPPLE FIXED (staging main-BqZJ5mF3.js)
+
+COINS: bake() merges every child of the chunk group per material, and an InstancedMesh passes isMesh, so the coin instanced
+meshes were removed from the group and merged into a static geometry - every coin placed, counted, collected, never drawn.
+This is the same class of bug as the wet smear. bake() now skips m.isInstancedMesh as well as vertex-coloured materials.
+Build healthy (health.mjs: __g true, no page errors) but NOT verified in a frame yet - the s=330 stretch had no coins.
+Next run: ride to a coin-dense stretch and frame them.
+RIPPLE: bands 0..1 -> 0.72..1.0 modulation, fade ^1.35 with a (1-v^6) tail so the column is continuous and dies smoothly.
+Verified in /downloads/shots/coin-1-330.jpg: no barcode at the bottom corners.
+OPEN, in main's order: white strip under the bloom gate (not ff6a00 in main.js - it is in a shapes/decor module, hunt there),
+car neon outline + red tail lights + red column, rain streaks, pickup kinds (no medallion/gift/key exists), the 1,442 m hole.
