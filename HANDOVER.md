@@ -120,7 +120,10 @@ of clearance, then a full-width bar 32 m later (0.44 s at 73 m/s) that kills abo
 Fix as a RULE in the generator, never as 19 hand-edits (they get undone the next time the layout regenerates and
 nobody notices until he hits one): after any obstacle that must be jumped, no bar inside the window where the jump
 arc is above the bar's kill band. Prove by re-running the same sweep on the rebuilt levels and showing the count at
-zero. Known clean: slide-then-jump is zero on every level; no gate where every answer leads to death at the next.
+zero. KNOWN UNKNOWN (do not invent a number): how many of the 19 a player is FORCED into rather than choosing to jump - the
+sweep did not record escape lanes per case, and two attempts to split them contradicted each other and were retracted.
+The rule fixes all 19 either way; the split only changes how loudly it is reported.
+Known clean: slide-then-jump is zero on every level; no gate where every answer leads to death at the next.
 The lane-closed shape costs hearts but does not end runs - watch it as the generator changes, it is not a blocker.
 
 ### Rim material spec (for when the new character file lands)
