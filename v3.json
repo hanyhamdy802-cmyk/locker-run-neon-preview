@@ -1,0 +1,8 @@
+[{"id":0,"pitch":0.55,"drop":-0.35,"thighDeg":10,"shinDeg":5},
+ {"id":1,"pitch":0.55,"drop":-0.35,"thighDeg":20,"shinDeg":10},
+ {"id":2,"pitch":0.75,"drop":-0.35,"thighDeg":10,"shinDeg":5},
+ {"id":3,"pitch":0.75,"drop":-0.35,"thighDeg":20,"shinDeg":10},
+ {"id":4,"pitch":0.55,"drop":-0.20,"thighDeg":15,"shinDeg":8},
+ {"id":5,"pitch":0.75,"drop":-0.20,"thighDeg":25,"shinDeg":15},
+ {"id":6,"pitch":0.90,"drop":-0.35,"thighDeg":15,"shinDeg":8},
+ {"id":7,"pitch":0.55,"drop":-0.35,"thighDeg":10,"shinDeg":5,"neck":0.5}]

@@ -1,0 +1,15 @@
+import puppeteer from 'puppeteer-core';
+const b=await puppeteer.connect({browserURL:'http://127.0.0.1:9222',defaultViewport:null,protocolTimeout:200000});
+const pg=await b.newPage();
+const errs=[]; pg.on('pageerror',e=>errs.push(String(e.message).slice(0,160)));
+await pg.setRequestInterception(true);
+pg.on('request',r=>{ if(r.url().includes('neon-edges')) r.abort(); else r.continue(); });
+await pg.setCacheEnabled(false);
+await pg.goto('https://hanyhamdy802-cmyk.github.io/locker-run-neon-preview/index.html?cb='+Date.now(),{waitUntil:'load',timeout:45000});
+await new Promise(r=>setTimeout(r,2500));
+await pg.evaluate(()=>{try{window.__startLevel(1);}catch(e){}});
+await new Promise(r=>setTimeout(r,4000));
+const st=await pg.evaluate(()=>({s:window.__g?Math.round(window.__g.S.s):null, edges:!!window.__neonEdges}));
+console.log('WITHOUT module: s after 4s', st.s, 'module loaded', st.edges, 'errors', errs.length, errs.slice(0,2));
+await pg.close();
+b.disconnect();process.exit(0);

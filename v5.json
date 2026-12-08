@@ -1,0 +1,8 @@
+[{"id":0,"pitch":0.50,"hipTarget":0.40,"neck":0.45,"splay":0.30,"thighDeg":8,"shinDeg":4},
+ {"id":1,"pitch":0.60,"hipTarget":0.40,"neck":0.45,"splay":0.30,"thighDeg":8,"shinDeg":4},
+ {"id":2,"pitch":0.70,"hipTarget":0.40,"neck":0.55,"splay":0.30,"thighDeg":8,"shinDeg":4},
+ {"id":3,"pitch":0.60,"hipTarget":0.35,"neck":0.50,"splay":0.45,"thighDeg":8,"shinDeg":4},
+ {"id":4,"pitch":0.60,"hipTarget":0.45,"neck":0.50,"splay":0.20,"thighDeg":8,"shinDeg":4},
+ {"id":5,"pitch":0.50,"hipTarget":0.35,"neck":0.40,"splay":0.40,"thighDeg":6,"shinDeg":3},
+ {"id":6,"pitch":0.65,"hipTarget":0.38,"neck":0.60,"splay":0.35,"thighDeg":10,"shinDeg":5},
+ {"id":7,"pitch":0.55,"hipTarget":0.40,"neck":0.45,"splay":0.30,"thighDeg":14,"shinDeg":8}]

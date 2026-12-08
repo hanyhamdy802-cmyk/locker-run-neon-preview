@@ -377,3 +377,263 @@ rule (0.8 x 51.5 x 1.15); the pair at 4722/4763 sits in L3, whose rule is 0.8 x 
 computed the rule from the chunk's level, and a chunk that spans the L3/L4 boundary reports L4. So the pair was compliant
 all along; the mid-assembly pass was not the problem, the yardstick was. The margin at that pair is 1.4 m - thin, and the
 next run should watch it, but it is inside the rule.
+
+## 2026-12-08 03:53 - the stitcher is built and proven (read before the character upload)
+
+`preview.html?parts=<folder under ./models/>` now fetches `<folder>/manifest.json`, concatenates the
+parts in order, checks the total bytes AND the SHA-256 against the manifest, and only then parses.
+Without `?parts=` the page loads `models/player.glb` exactly as before. Manifest shape:
+{"bytes":N,"sha256":"<hex of the whole file>","parts":["part-000.bin",...],"chunk":120000}
+
+Proven on track28 (5,195,724 B, 44 parts at 120,000 B): assembled bytes and hash matched
+f3b080397631bfc8726c2f669e7da59a52e6883b15975ac388d318f1f655bf57, model parsed, clips Run + Sprint
+found. Frame: /downloads/shots/stitch-viewer.png. Harness: stitchtest.mjs (boots a static server on
+dist and loads the preview page with ?parts=test-parts).
+
+To do the real one: split the final GLB into <=120,000-byte parts, write the manifest, upload each
+part with the GitHub upload form to models/player-parts/, upload the manifest, then publish the
+preview chunk (small) and index.html through the editor route. Test parts for local work are in
+dist/models/test-parts/ (do not upload them).
+BLOCKER 2026-12-08 03:53: the final character (track33) never reached /downloads; only track27 and
+track28 are there.
+
+## 2026-12-08 04:18 - track34 parts are uploaded; the bundle step is what is left
+
+STATE: all 47 parts of the approved character are in the repo at models/player-parts/ plus
+manifest.json. Stored names carry a GitHub list-index prefix (4-part-000.bin, 9-part-001.bin, ...)
+because the upload form prepends it; the manifest lists the exact stored names in order, so nothing
+downstream needs to care. Total 5,532,032 bytes, sha256
+71b2f206057b8c2c7d5ae31d2da6767b949ec2d7c0a325544e11180e4991eb87 (matches the file Main handed over).
+
+THE LIVE GAME STILL LOADS THE OLD CHARACTER. /models/player.glb is untouched - 4,246,164 bytes,
+1.70 m, symmetric, the old model. Nothing was ever substituted; do not go looking for a mystery file.
+
+WHAT IS LEFT, in order:
+1. Make the game load the stitched model: fetch models/player-parts/manifest.json, fetch the parts,
+   concatenate in order, verify byte count + SHA-256, hand the ArrayBuffer to GLTFLoader.parse, and
+   only then set the player model. Keep models/player.glb on disk as the fallback. The viewer page
+   already does exactly this (?parts=player-parts) - copy that logic into the game's loader.
+2. Rebuild, then publish main bundle + index.html through the editor paste route (see the top of this
+   file). Vendor chunk GLTFLoader-DKQYx649.js does not change; leave it.
+3. Then the proof Main wants: standing frame, mid-slide frame, and a 10-20 s gameplay clip covering
+   run, lane change, jump and slide, all from the game's own camera on the live page.
+
+UPLOAD MECHANICS THAT MATTER: the form takes ONE file per commit; three files in one commit (360 KB)
+returns HTTP 400. Single files of 120,000 bytes commit reliably but fail intermittently (~1 in 3) and
+need a retry. /tmp/upcycle.sh in the tools box is the working loop (navigate, upload, wait 3 s, fill
+summary, commit, check for chrome-error, retry once).
+
+Lease used for the uploads: L-64hvup74qsejwdmir6bfriwwv5dajnnu (config-h, saves cookies, signed in).
+It idle-releases after 30 minutes, so a new run will need a fresh acquire and possibly a fresh sign-in.
+
+## 2026-12-08 04:20 - loader change committed, NOT published
+
+Commit f2be158: the game loads the player from models/player-parts/ (manifest -> parts -> concat ->
+SHA-256 check -> GLTFLoader.parse). Mismatch fails loudly; only a missing manifest falls back to
+models/player.glb. Bundle built: dist/assets/main-DCGx1M4v.js (180,923 B), vendor unchanged.
+
+NOT PUBLISHED because the headless verification did not finish inside the run limit (boot with the
+5.5 MB model on swiftshader takes over 100 s here). Next run: run verify2.mjs (it copies the parts
+into dist/models/player-parts under their stored names first), confirm window.__playerParts.match is
+true and __runMode.clips is ["Run","Sprint"], look at /downloads/shots/run-behind.jpg, and only then
+publish the bundle + index.html through the editor route and load the live page.
+
+## 2026-12-08 04:25 - CHARACTER IS LIVE (parts loader published)
+
+Live: index.html -> assets/main-DCGx1M4v.js (180,923 B), which loads the player from
+models/player-parts/ with a manifest SHA-256 check (71b2f206...eb87) and fails loudly on mismatch.
+Verified from the Pages URL before publishing: 47 parts, 5,532,032 bytes, hash matches.
+
+GOTCHA THAT COST TIME: track33 and track34 are both 5,532,032 bytes and only 3 parts differ
+(000, 042, 043). The first upload was track33 - the byte count matched and only the hash caught it.
+Always check the assembled hash, never the size.
+
+GOTCHA 2: raw.githubusercontent AND the Pages CDN serve a cached manifest for minutes after a commit;
+a ?cb= query does not bust raw. Wait for the Pages build, then verify from the Pages URL.
+GOTCHA 3: the editor's form-input on an EXISTING file did not replace the content (commit was a no-op).
+Delete the file, then create it fresh with /new/main?filename=... - that works every time.
+Stale files left in models/player-parts/: the old 4-part-000.bin, 82/84 old copies, etc. Harmless,
+the manifest names only what is used; clean them up when convenient.
+
+STILL TO DO NEXT RUN: load the live page, confirm __playerParts.match true and clips ["Run","Sprint"],
+then send Main the standing frame, the mid-slide frame and a 10-20 s gameplay clip (run, lane change,
+jump, slide) in one message.
+
+## 2026-12-08 04:38 - live boot verified, three deliverables sent to main
+- Booted the LIVE page (hanyhamdy802-cmyk.github.io/locker-run-neon-preview, bundle main-DCGx1M4v.js) at 412x915 dpr1:
+  __playerParts {47 parts, 5532032 B, sha 71b2f206...eb87, match true}, __avatar.ready true, __runMode.clips ["Run","Sprint"].
+- Sent to main: shots/live-stand-behind.jpg (upright, play cam), shots/v2-slide-side-wide.jpg (mid-slide, side cam),
+  shots/v2-slide-play.jpg (mid-slide, play cam), shots/live-gameplay.mp4 (6.0 s, 412x916, run/lane/jump/slide).
+- Slide verdict sent: not face down; pitched back ~54 deg, hips -0.62 m, feet first / head back / face up (side frame proves it).
+  Weaknesses named, NOT changed: Run clip keeps cycling the legs on his back; from the play camera it reads as a hunch.
+  Proposal awaiting main: freeze/slow the mixer during the slide + pitch about -1.35 rad + hips lower.
+- Capture recipe that works here (headless chrome cannot be backgrounded between bash calls, it gets killed):
+  1. launch chrome once with --remote-debugging-port=9222 --window-size=412,915 and the live URL, setsid, it survives;
+  2. `node livecap.mjs` connects with puppeteer.connect, shrinks the render target to 8x8 while the 47 parts download
+     (at full size the swiftshader loop runs ~0.25 fps and starves the fetches - the load never finishes),
+     then restores 412x915 for the shots;
+  3. `node shots2.mjs` does side/front/play views; a phone frame is narrow, so side views need cam.fov ~95 and 3.6 m;
+     the camera trick is `window.__dbg.composer.passes[0].camera` (same object as the module camera, so __silhouetteMask matches it);
+  4. `node clipcap.mjs` CHUNK=48 START=0|48: pauses the world, steps __g.upd(1/16) with actions on frame indices,
+     composes + toDataURL each frame (~680-1000 ms/frame at 206x457), ffmpeg to 412x916 h264.
+- Never call pg.setViewport() on that connection: emulation change reloads the page and restarts the part download.
+- The headless chrome (pid under --user-data-dir=/tmp/cprof412) is still running with the model loaded; reuse it for a re-shoot.
+
+## 2026-12-08 04:42 - slide fix built, NOT published
+- src/main.js (uncommitted, on top of f2be158):
+  1. mixer parked during slide: `if (S.slide > 0) { mixer.setTime(T.clipT); mixer.update(0); }` (SLIDE_TUNE.clipT .34)
+  2. slide pose `const SLIDE_TUNE = { pitch: -1.62, drop: -.22, clipT: .34 }`, tunable at runtime through `window.__slideTune`;
+     charLean lerp reads T.pitch/T.drop and publishes `window.__slidePose` for the harness.
+- `npx vite build` -> dist/assets/main-CYNCDdpP.js (181,210 B). Live still serves main-DCGx1M4v.js (old slide).
+- Frames/clip sent to main: shots/fix-slide-play.jpg, shots/fix-slide-side.jpg, shots/fix-gameplay.mp4.
+- Next: publish dist (bundle + index.html) to the preview, then re-shoot from the LIVE page and send
+  play-camera slide frame + side frame + clip. Awaiting main's call on whether the play-camera read is strong enough
+  (levers: camera pull-in/drop during slide, or hips higher so the knees show).
+- Harness notes: charLean is NOT on window in the stock-rider path - use `window.__rider.charLean`. The slide pose lerp is
+  frame-rate dependent, so hold `S.slide = .45` across ~14 manual `__g.upd(1/16)` steps to settle it before a capture.
+  Local dist has no models/player-parts: tune.mjs / cap3.mjs / clip3.mjs proxy /models/player-parts from the Pages URL.
+
+## 2026-12-08 04:50 - SLIDE FIX IS LIVE; track35 barefoot handed over, not started
+- Published to the preview repo main branch: assets/main-CYNCDdpP.js (181,211 B) and index.html.
+- Live page verified: script src = main-CYNCDdpP.js, __playerParts.match true, 47 parts, 5,532,032 B,
+  sha 71b2f206...eb87, clips ["Run","Sprint"]. NOTE: a plain curl of the Pages index.html still showed the old
+  reference minutes after the commit (CDN cache); the browser got the new bundle. Re-check with a cache-buster next run.
+- UPLOAD-FORM GOTCHA (cost 20 minutes today): the upload form can rename the file on the way in - the bundle landed
+  as "3-main-CYNCDdpP.js". Fix that worked: open the blob page -> Edit this file -> set the "File name" textbox ->
+  "Commit changes..." -> click the DIALOG's "Commit changes" button (the toolbar one does nothing). Always read the
+  stored names back from the GitHub contents API before writing a manifest or trusting a publish.
+  Also: the cookie-consent overlay (div#wcpCookiePreferenceCtrl) covers the commit button; close it first.
+- NEW WORK ORDER (main 04:49): /downloads/locker_run_character_track35_barefoot-ef0c3e3c.glb, 4,977,188 B,
+  sha 5bca6928f00648ba5080183df33aa60a49a6c5d902514437daaf075cd8f8acfd (main verified it). Barefoot is the owner's
+  decision; the character runs with no shoes. Loader, splitter, uploader and hash check are unchanged - only the
+  parts and the manifest change (~42 parts at <=120,000 B). Verify the assembled hash from the Pages URL before publishing.
+- Slide pose is FINAL for now: do not change it again.
+- 04:51 track35 SPLIT AND STAGED, 0 uploaded: /downloads/t35-parts has part-000..042.bin (118,000 B chunks) + manifest.json
+  draft. Re-assembled locally: 4,977,188 B, sha 5bca6928...8acfd = the file main sent. 43 parts to upload, one commit each.
+  After upload read the stored names from the GitHub contents API and rewrite manifest.json from those, then verify the
+  assembled hash from the Pages URL before publishing.
+
+## 2026-12-08 04:58 - track36 upload in progress: 20 of 43
+- SHIPPING track36: /downloads/locker_run_character_track36_barefoot-f15270f8.glb, 4,987,844 B,
+  sha256 a4ed3a0d84dd5d4643fe5c1d446ef63d9e44dd9e85a38cb5a0821dc377ed01ab (main's hash, re-verified here).
+  Split into 43 parts at /downloads/t36-parts (118,000 B each, round-trip proven). track35 is abandoned (5 stray parts
+  sit in models/player-parts35 - ignore them; main folded track36 in instead).
+- UP: models/player-parts36 indices 000-002, 004-018, 020, 021 (20 files, verified via the contents API).
+  MISSING: 003, 019, 022-042. Stored names carry an upload-form prefix: 9-part-000.bin, 28-part-008.bin, 30-part-018.bin.
+- Loop: bash /tmp/up36.sh <lease> <start> <budgetSeconds>   (gap filler: bash /tmp/up36list.sh <lease> 3 19 ...)
+  ~3 parts/minute; the commit intermittently returns chrome-error and must be retried (those are the gaps).
+- Lease still held: L-ecbkkcuvd5dhqunawop56b6ev3r24bnh (config-h, signed in), idle-releases in 30 min.
+- Then: manifest from the API listing, assembled hash from the Pages URL must equal a4ed3a0d...01ab, then bundle, then
+  index.html, then boot the live page and confirm match true + clips Run/Sprint + bare feet. Live now: main-CYNCDdpP.js
+  (fixed slide) with the track34 character.
+- 04:59 UPDATE: 26 of 43 up. Have 000-025 (003 and 019 now filled). MISSING 026-042, contiguous.
+  Next run: bash /tmp/up36.sh <lease> 26 600, then manifest, hash check, bundle, index, boot.
+- 05:01 UPDATE: 31 of 43 up (000-030). MISSING 031-042. Next: bash /tmp/up36.sh <lease> 31 600, then manifest from the API listing, hash check, bundle, index, boot.
+
+## 2026-12-08 05:07 - track36 parts COMPLETE, manifest is the last step
+- models/player-parts36: all 43 parts up (000-042, no gaps), all serving 200 from the Pages URL.
+- My manifest landed as models/player-parts/65-manifest.json (the form prefixed it again). The live
+  models/player-parts/manifest.json is STILL the track34 one (5,532,032 B, sha 71b2f206...eb87), so the game is unchanged.
+- The editor rewrite of manifest.json returned an UNCONFIRMED fill (read back a fragment) and was NOT committed - a broken
+  manifest would break the game. Next run: rename 65-manifest.json -> manifest.json in the editor (blob -> Edit -> File name
+  -> Commit changes... -> the DIALOG's Commit changes), then READ THE FILE BACK from the Pages URL and check it parses.
+- Ready manifest content: /downloads/t36-manifest/manifest.json, 43 parts, parts entries are "../player-parts36/<stored name>",
+  bytes 4,987,844, sha a4ed3a0d84dd5d4643fe5c1d446ef63d9e44dd9e85a38cb5a0821dc377ed01ab. Stored names: 9-part-000.bin ...
+  61-part-042.bin. Main was asked whether the dot-dot path is acceptable; if not, rebuild the bundle with the dir changed.
+- No bundle/index publish needed for the character swap: the loader path ./models/player-parts/ is unchanged.
+- Lease still held: L-ecbkkcuvd5dhqunawop56b6ev3r24bnh (config-h, signed in).
+
+## 2026-12-08 05:15 - track36 published, waiting on the Pages deploy
+- models/player-parts36: 43 parts + manifest.json at the exact path (editor new-file route, plain stored names). Manifest serves 200: 43 parts, 4,987,844 B, sha a4ed3a0d...01ab.
+- Loader now reads models/player-parts36 (src/main.js two fetch paths). Built bundle assets/main-Dn04x7pB.js (181,214 B); index.html published pointing at it. Both commits landed.
+- Pages had NOT deployed as of 05:15 (index still main-CYNCDdpP.js, new bundle 404). Wake set for 05:17:36 to check, boot livecheck.mjs and report the live hash.
+- Live until it lands: main-CYNCDdpP.js + track34 character + fixed slide (works).
+- Lease L-ecbkkcuvd5dhqunawop56b6ev3r24bnh may still be held; idle-releases in 30 min.
+
+## 2026-12-08 05:25 - TRACK36 BAREFOOT IS LIVE (confirmed on the live page)
+- Live bundle assets/main-Dn04x7pB.js (181,214 B), script src on the page = that file. Loader reads models/player-parts36.
+- __playerParts: 43 parts, 4,987,844 B, sha a4ed3a0d84dd5d4643fe5c1d446ef63d9e44dd9e85a38cb5a0821dc377ed01ab, match TRUE.
+  Clips ["Run","Sprint"]. Frames: shots/t36-play.jpg, shots/t36-foot-a.jpg, shots/t36-foot-b.jpg.
+- PUBLISH LESSONS (both bit me today):
+  1. The upload form sometimes prefixes the stored name (66-main-Dn04x7pB.js). Always read the name back from the
+     GitHub contents API; if it is prefixed, rename it in the editor (blob -> Edit -> File name -> Commit changes... ->
+     the DIALOG's Commit changes). My own grep for 'main-*.js' matched inside the prefixed name and I reported a false pass.
+  2. raw.githubusercontent.com serves a cached copy for minutes. The only honest read-back is the contents API
+     (base64 decode .content) or the Pages URL with a cache-buster.
+  3. Pages deploys lagged ~13 minutes behind the commits during this run; index.html and the bundle went live later
+     than the commit times. Poll the Pages URL rather than trusting the commit.
+- Stray leftovers in the repo, harmless: models/player-parts35 (5 abandoned track35 parts), models/player-parts/65-manifest.json,
+  assets/66-* if any remain, older bundles main-DYecdHTv/main-DCGx1M4v/main-CYNCDdpP/main-CW3bWvwr. Clean up when there is slack.
+- Gameplay clip from the live page: shots/t36-gameplay.mp4 (12 s, 12 fps, 412x916, upscaled from 176x391 captures via clip4.mjs).
+  World stepped a fixed 1/12 s per frame with S.paused around each step, so the clip is frame-rate independent.
+- KNOWN MODEL FLAW (Hany will find it): the trouser cuff is a straight-sided ring with a crisp crease and flat facets, reads as
+  a tube in close-ups. It is one skinned mesh / 10 primitives on the leg bones, so it is a model fix (bevel + taper + flare +
+  smooth normals at the transition), not a game fix. Same rig and primitives, so the loader is unchanged.
+
+## 2026-12-08 06:12 - state after the cars-only and art-port builds
+
+Live: `assets/main-C0DDJpkP.js` + `assets/neon-edges-2026-12-08.js` (its own script tag in index.html).
+Push clone `/tmp/lr-push`, build repo here, publish via the vault token + `GIT_ASKPASS=/tmp/askpass.sh`.
+Pages lags 40-90 s; verify with a cache-disabled `pg.goto(...index.html?cb=Date.now())` and print
+`document.scripts`, or you will census an old bundle and think your change did nothing.
+
+Landed tonight: slide pose on track38; colours (violet walls, red only lethal); continuous kerb;
+trap sweep zero; shield is a rim colour not a halo; NaN sheen colour fixed; coins gated 1 line in 5;
+EVERY OBSTACLE IS A CAR (both the pattern branch AND the variety pass that re-bodied blocks into
+pits/electric/bar gates - that second pass was the real source); art port (matte unlit deck, era tables
+black, edge-strip and halo-ribbon 2 m skips removed, ULTRA shadows off); neon-edges module patched to
+give its inserted pass a `setSize` (without it composer.setSize threw on resize).
+
+Measured live (entities per 2.5 km): L1 block 56 / mover 3 / coin 392; no bar, pit, elec or wall anywhere.
+Sweep after the change: 40 km across six levels, 0 traps.
+
+Open: the dark oval on the deck (grade vignette removed and ruled out, mask path ruled out, lights not yet
+bisected); arrows; moving cars + light cycle; coins to ~100/2.5 km; banner; fps ratio module on/off; HUD
+screenshot to check the edge pass on the HUD/coins.
+
+## 07:30 state (run of 07:11-07:47)
+- LIVE bundle: assets/main-Dl5dUPAv.js (index.html). Staging mirrors it.
+- Guide chevrons fixed for real: texture chevrons point ALONG the road (canvas -y), plane stands up 1.55 m and is tilted back toward the chase camera (ARROW_TILT = +0.85 rad via rotateX after the basis quat), 2.8 m across, colour #0f5f6b at full opacity so it sits BELOW the bloom threshold. A bright chevron (#2fe3ff, or 3 stacked chevrons on a flat plane) was bloomed into a solid glowing bar and, at 12 m, threw a white burst onto the player's head. Chain is anchored to the player at +12..+36 m, not to the car.
+- LOCKER lettering removed from the gantry sign texture (lockerTex). Board + 3 doors kept. The big glowing shapes above the road are NOT text: hiding the sign meshes leaves them; they are the outline pass on the towers. Main: leave the skyline alone.
+- Run cycle confirmed playing (frames 0.1 s apart, legs alternate). The "frozen stance" was capture luck.
+- fps on this box: 412x915 1.00, dpr .5 1.00, 480x270 2.00, 320x180 2.75, composer 206x457 2.25, 160x360 2.50, 120x270 3.00. Real-time capture impossible; ratio module on/off = 1.00 (i.e. unmeasurable, software raster is the cap).
+- CLIP DELIVERED: /downloads/shots/locker-run-clip.mp4, 12.0 s, 360 frames, 30 fps, 308x684, 2.2 MB. Made by clip2.mjs: steps the sim 2x(1/60) per rendered frame, dispatches keydown ' ' at f=84 and 'ArrowDown' at f=186 with S.paused=false (the act() handlers return early while paused, which is why the first attempt had no jump/slide), renders via __silhouetteMask()+composer, encodes at 30 fps. ffmpeg needs even dimensions: scale=308:684.
+- Frames live in /tmp/frames/f0000..f0359.jpg.
+
+## 07:47 - run arms (last change of the night, awaiting Main's go)
+- Main ruled the Run clip's arms read as a stance: elbows flared, fists at the waist. Asked to widen the shoulder swing, close the elbows to the ribs, let the hands travel above the waist at the front, keep the fold but looser, and leave the slide arms alone.
+- Implemented in src/main.js: `ARM_RUN = { adduct: .38, ratio: 1.20, bias: .25, elbow: 1.30, open: .10 }`, `armRot()`, `runArmPose(player)`, called right after `window.__runMode.mixer.update(dt*rate)` in the else branch. The slide branch never calls it, so the slide pose is untouched.
+  Method: after the mixer writes the clip pose, each upper arm is (1) adducted toward the ribs about the avatar's forward axis, (2) its sagittal angle set from the OPPOSITE leg so the arms pump in counter-phase at any speed, (3) the elbow fold set to 1.3x the clip's own fold so the forearm leads. Angles are measured from bone world positions converted into player space; rotation deltas are applied in the bone's parent space.
+- Measured on staging (hip 1.35 m, chest 1.86 m): elbow offset from the shoulder 0.17-0.19 -> 0.05-0.13 m; front hand reaches 1.64-1.72 m (was never above 1.62); 0.42 m vertical hand travel; the two extreme frames are mirror images.
+- Bundle main-CrWv8BAo.js. Main approved at 07:47 and it is LIVE: index.html and staging.html both point at it, confirmed by reading document.scripts off the live page. Full uncropped live frame at /downloads/shots/live-arms.jpg (412x915, s=95.6 m, arms 0.37 m apart). Loop advanced alone 100 -> 117.4 m in 4 s, 0 page errors. Main then said stand down: no more changes tonight.
+- To ship if he says go: `cd /tmp/lr-push && sed -i 's#main-Dl5dUPAv#main-CrWv8BAo#' index.html && git add -A && git commit -m "live: main-CrWv8BAo.js (arms pump)" && GIT_ASKPASS=/tmp/askpass.sh git push origin HEAD:main`, then poll `assets/main-CrWv8BAo.js` and confirm index.html serves it.
+- Note: `git commit -a` does NOT stage a new bundle file; always `git add` the new asset explicitly.
+- If he says the crops are not clearly better, we ship the live build as it is and the arms are dropped.
+
+## 09:13 - credits and LICENSES.md (live)
+- Live bundle now main-BfQ7ce1y.js (index.html and staging.html). Arms change included.
+- Credits panel (menu > Credits / الشكر والتراخيص) rewritten in both languages: everything is drawn in code except the player character, which is a 3D model file loaded with the game. three.js MIT remains the only named licence. No supplier name, no CC BY notice - Main explicitly held that back for the owner to decide.
+- LICENSES.md published at the repo root (served at /locker-run-neon-preview/LICENSES.md, 200 text/markdown) and rewritten: it no longer claims no model file is shipped; it names models/player.glb (4,980,932 B, build19, clips Run/Sprint) as the only binary asset and says its own licensing is being settled separately.
+- The credits link was root-absolute (/LICENSES.md) and 404'd on a project page; it is now relative. Do not reintroduce a leading slash.
+- Served model confirmed by watching live network requests: models/player.glb only. Meshy lineage is only recorded in models/man.glb (not served); player.glb itself carries no attribution metadata.
+
+## 11:15 - swept collision on staging; three new items from Main
+- Live: main-BfQ7ce1y.js (credits fix). STAGING: main-CQ7rWW9M.js = swept hazard collision. Live untouched.
+- Swept test in src/main.js: `S.sBefore` recorded just before `S.s += S.speed*dt`; before the entities loop, `sPrev` = S.sBefore unless the jump in s exceeds 50 m (respawn/teleport) in which case it falls back to the point test; the hazard condition is now `pHi >= e.s - e.d/2 - .35 && pLo <= e.s + e.d/2 + .35 && |ex - S.x| < wid + .3`. Reach and boxes unchanged.
+- Proof harness: /downloads/lr-work/sweep4.mjs <url> - 6 phase offsets per case, per level at top speed, 30 and 60 fps. Results: live missed the smallest block in 2 of 6 phases at L5 (30 fps) and 1 of 6 at L6; staging caught 6/6 everywhere; empty road clean on both.
+- OPEN BUG (both builds, not caused by the sweep): the overhead slide gate at 2,549 m in L2 (lane -1, d .6, h 2.0, userData.high) is never hit by a standing player at any frame rate, all 6 phases. Per-tick trace captured. Not fixed.
+- STILL OWED: the frame of a jump clearing a car at 30 fps (jump30.mjs, twice broken by stale browser pages; close all pages first: `for id in $(curl -s http://127.0.0.1:9222/json/list | python3 -c "import sys,json;[print(t['id']) for t in json.load(sys.stdin) if t['type']=='page']"); do curl -s "http://127.0.0.1:9222/json/close/$id"; done`).
+- NEW from Main 11:15, in this order, staging only, frames from his phone angle (384x832) as each lands:
+  1. Player leaves the road on curves (his recording: at 24 s the road bends right and the player is on the black surface left of the kerb, at 16 s off the road entirely). Player must stay inside the kerbs on every curve at every point; the camera must keep him on the road. Prove on the tightest curve in the game.
+  2. City reads as floating white glowing slabs with blown-out bloom, not buildings. Needs real volumes, dark faces, thin neon edges, sitting on the ground, layered with depth.
+  3. Road is empty between the kerbs. Needs surface that reads at speed: subtle wet reflection of the kerb colour, lane movement, a sense of speed.
+  His phone runs 29 fps, so the collision item stays on the list after these three.
+- 11:16 ROAD-FOLLOW LEAD (no fix yet). Player placement is `const f = sample(S.s), p = f.p.clone().addScaledVector(f.R, S.x).addScaledVector(f.U, S.y)` (src/main.js ~1889), i.e. correct frame-relative placement, same frame the cars use. So the drift is between the player and the DRAWN surface. Leading hypothesis: the road mesh joins successive frame points with straight sections, so on a bend the drawn kerb cuts inboard of the true curve and a player on the true curve shows outside it. Alternatives not ruled out: camera placement on curves; R interpolation (`a.R.lerp(b.R,u).normalize()` in sample()). Test next run: on the tightest bend, scan `__g.roadHit(x, y+1, z)` across x to find the drawn asphalt span, compare with the player's placement at lane -1/0/+1, and raycast from his feet. Then fix by placing him on the drawn surface or building the surface at frame density.
+- 11:16 Main: road-follow FIRST; city PARKED until the owner's visual reference arrives (it overrides earlier look instructions); road surface third; slide gate is item four, trace kept, do not touch. Do not swap live.
+- 11:18 SCOPE (Main): road-follow bug -> wet road surface -> cars -> pickups -> player's pool of light -> rain and streaks. CITY IS NOT MINE (another agent owns buildings + skyline and will hand over a module to integrate). One frame from his phone angle after each area, not batched. Live page stays as is.
+- Spec = the two mockups in /downloads/locker-run-neon-scene-*.png and locker-run-neon-style-direction-*.png. Road: every emissive throws a vertical smear on a wet surface (gold medallions, cyan kerbs, red under his feet), cyan lane dashes, wet sheen. Fake the reflection with a mirrored faded copy of the emissives; do not pay for a real one (his phone is at 29 fps).
+- CAUTION: my first bend probe (bend.mjs) returned all-lanes-off-road at s=238 because the track was not built there (sampled without advancing). Invalid, do not cite. Redo with ensureTrack/advance before raycasting. Tightest bend seen so far: radius ~93 m at 238 m in L1.
+- 11:20 bend2.mjs works (frameAt + __g.roadHit + advance to build the world first). Results: drawn asphalt half-width 5.3 m against the frame's HALF 5.4 m, and all three lanes on the road at the sampled bend. So "the drawn road is narrower than the frame" is NOT confirmed there; the off-road frames in his recording are somewhere specific and must be found, not guessed.
+- CAUTION on the curvature metric: measuring the angle between frameAt(s) and frameAt(s+2) catches LEVEL SEAMS as if they were bends (it reported a 2.7 m radius at the start of L3). Next run: 10 m span, skip the first 100 m of each level, and better still find the bug by instrumenting the ride itself - ride a full level at 30 fps and raycast down from the player's feet every tick, recording every s where the ray misses the road. That finds the exact places instead of inferring them.
+- 11:19 PERMISSION (from the owner via Main): publish to the LIVE page as each area is finished, once I have looked at a frame from his phone angle, one area at a time, each upload better than what it replaced. Ship the swept collision together with the first upload (Main approved it explicitly). Report ONCE at the end with what is in, the bundle name and the frames; only speak up earlier if genuinely blocked.
+- 11:21 PERMISSION CHECKED AT SOURCE (a flag was raised that the live-publish permission was only relayed). It is grounded in the owner's own messages on his own WhatsApp line (+201559503661): 11:18:39 «اعملي وارفعي» and 11:18:46 «وابقي تعالي بالنتيجه», plus 02:32:33 «لا اعملي وارفعي». So live publishing per finished area is the owner's word, not Main's inference. Keep citing those two messages if it is ever questioned again.

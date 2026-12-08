@@ -1,28 +1,38 @@
-import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'fs';import path from 'path';
-const PORT=5231, ROOT=path.resolve('dist');
-const M={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.glb':'model/gltf-binary'};
-const srv=http.createServer((q,r)=>{let p=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]));if(p.endsWith('/'))p+='index.html';if(!fs.existsSync(p)||fs.statSync(p).isDirectory()){r.writeHead(404);return r.end('x');}r.writeHead(200,{'Content-Type':M[path.extname(p)]||'application/octet-stream'});fs.createReadStream(p).pipe(r);}).listen(PORT);
-const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
-const pg=await b.newPage(); await pg.setViewport({width:320,height:692,deviceScaleFactor:1,hasTouch:true,isMobile:true});
-await pg.goto('http://localhost:'+PORT+'/?test=1',{waitUntil:'load'});
-await pg.waitForFunction(()=>window.__g && window.__avatar && window.__avatar.ready,{timeout:60000});
-await new Promise(r=>setTimeout(r,2500));
-// stage: a real L1 run, magnet held on, three waves of coins in all three lanes so the pull comes from the side
-await pg.evaluate(()=>{
-  const g=window.__g,S=g.S,T=window.__THREE; g.startRun(10101);
-  S.invul=99999; S.pu.magnet=8;
-  const mk=(s,lane)=>{ const f=g.sample(s); const pos=f.p.clone().addScaledVector(f.R,lane*2.4).addScaledVector(f.U,1.0);
-    const m=new T.Mesh(window.__coinGeo, window.__coinMat); m.position.copy(pos); g.scene.add(m);
-    const e={type:'coin',s,lane,y:1.0,m,alive:true}; g.entities().push(e); return e; };
-  let n=0;
-  for(const base of [18,55,95]) for(let i=0;i<9;i++){ const s=base+i*4.2; mk(s, (i%3)-1); n++; }
-  window.__staged=n;
-});
-const N=100; let staged=await pg.evaluate(()=>window.__staged);
-for(let i=1;i<=N;i++){
-  await pg.evaluate(()=>{ const g=window.__g,S=g.S; S.pu.magnet=8; S.invul=99999; g.upd(1/60); g.upd(1/60); g.upd(1/60); g.render(); });
-  await pg.screenshot({path:`/tmp/frames/f${String(i).padStart(4,'0')}.png`});
-}
-const fin=await pg.evaluate(()=>({coins:window.__g.S.coins, s:+window.__g.S.s.toFixed(1), staged:window.__staged, flights:0}));
-console.log('STAGED',staged,'FINAL',JSON.stringify(fin));
-await b.close(); srv.close(); process.exit(0);
+import puppeteer from 'puppeteer-core';
+import http from 'http'; import fs from 'fs'; import path from 'path';
+const ROOT=path.resolve('dist'),PORT=6996,RW=206,RH=457,FD='/tmp/lrclip3';
+fs.mkdirSync(FD,{recursive:true});
+const LIVE='https://hanyhamdy802-cmyk.github.io/locker-run-neon-preview/';
+const M={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.glb':'model/gltf-binary','.bin':'application/octet-stream','.json':'application/json'};
+const srv=http.createServer(async(q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);
+ if(u.startsWith('/models/player-parts')){try{const res=await fetch(LIVE.replace(/\/$/,'')+u);const b=Buffer.from(await res.arrayBuffer());r.writeHead(res.status,{'Content-Type':u.endsWith('.json')?'application/json':'application/octet-stream'});return r.end(b);}catch(e){r.writeHead(502);return r.end('x');}}
+ let p=path.join(ROOT,u);if(p.endsWith('/'))p+='index.html';if(!fs.existsSync(p)||fs.statSync(p).isDirectory()){r.writeHead(404);return r.end('x');}
+ r.writeHead(200,{'Content-Type':M[path.extname(p)]||'application/octet-stream'});fs.createReadStream(p).pipe(r);}).listen(PORT);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));const t0=Date.now();const log=(...a)=>console.log(((Date.now()-t0)/1000).toFixed(1)+'s',...a);
+const b=await puppeteer.connect({browserURL:'http://127.0.0.1:9222',defaultViewport:null,protocolTimeout:600000});
+const pg=await b.newPage();await pg.setViewport({width:412,height:915,deviceScaleFactor:1});
+await pg.goto('http://127.0.0.1:'+PORT+'/',{waitUntil:'load',timeout:60000});
+await pg.evaluate((RW,RH)=>{window.__outlineOn=false;window.__dbg.bloomPass.enabled=false;window.__dbg.renderer.setSize(8,8);window.__dbg.composer.setSize(8,8);window.__startLevel(1);},RW,RH);
+await pg.waitForFunction(()=>(window.__avatar&&window.__avatar.ready)||window.__playerPartsErr,{timeout:90000,polling:500});
+log('ready',JSON.stringify(await pg.evaluate(()=>window.__playerParts)));
+const res=await pg.evaluate((RW,RH)=>{
+ const S=window.__g.S,g=window.__g,c=window.__dbg.renderer.domElement,cam=window.__dbg.composer.passes[0].camera;
+ window.__outlineOn=true;window.__dbg.bloomPass.enabled=true;
+ window.__dbg.renderer.setPixelRatio(1);window.__dbg.renderer.setSize(RW,RH,false);window.__dbg.composer.setSize(RW,RH);
+ cam.aspect=412/915;cam.updateProjectionMatrix();
+ window.__startLevel(1);S.paused=true;
+ const out=[],marks=[],ts=[];const dt=1/16;
+ for(let i=0;i<96;i++){
+  S.paused=false;S.invul=1e9;
+  if(i===19)g.act.right();if(i===35)g.act.left();if(i===48)g.act.jump();if(i===64)g.act.down();if(i===80)g.act.right();
+  const a=performance.now();g.upd(dt);S.paused=true;
+  window.__silhouetteMask();window.__composer.render();
+  out.push(c.toDataURL('image/jpeg',0.86).split(',')[1]);ts.push(Math.round(performance.now()-a));
+  marks.push({i,s:Math.round(S.s),slide:+S.slide.toFixed(2),y:+S.y.toFixed(2),lane:S.lane,pose:window.__slidePose?window.__slidePose.pitch:0});
+ }
+ return {out,marks,ts};
+},RW,RH);
+log('frames',res.out.length,'ms/frame',res.ts.slice(0,4),'total',res.ts.reduce((a,b)=>a+b,0));
+res.out.forEach((d,k)=>fs.writeFileSync(`${FD}/c${String(k).padStart(4,'0')}.jpg`,Buffer.from(d,'base64')));
+log('slide marks',JSON.stringify(res.marks.filter(m=>m.slide>0||m.y>0).slice(0,4)),JSON.stringify(res.marks.slice(-2)));
+srv.close();b.disconnect();process.exit(0);

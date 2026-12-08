@@ -1,32 +1,41 @@
-import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'fs';import path from 'path';
-const PORT=5165, ROOT=path.resolve('dist');
-const M={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.glb':'model/gltf-binary'};
-const srv=http.createServer((q,r)=>{let p=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]));if(p.endsWith('/'))p+='index.html';if(!fs.existsSync(p)||fs.statSync(p).isDirectory()){r.writeHead(404);return r.end('x');}r.writeHead(200,{'Content-Type':M[path.extname(p)]||'application/octet-stream'});fs.createReadStream(p).pipe(r);}).listen(PORT);
-const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
-const pg=await b.newPage(); await pg.setViewport({width:390,height:844,deviceScaleFactor:2,hasTouch:true,isMobile:true});
-await pg.goto('http://localhost:'+PORT+'/?test=1',{waitUntil:'load'});
-await pg.waitForFunction(()=>window.__g && window.__avatar && window.__avatar.ready,{timeout:60000});
-await new Promise(r=>setTimeout(r,3000));
-const out=await pg.evaluate(()=>{ const g=window.__g; const pl=g.player;
-  // A: layer-filtered render via the shipped function
-  window.__silhouetteMask();
-  const rt0=window.__outline.rt; const b0=new Uint8Array(rt0.width*rt0.height*4); g.renderer.readRenderTargetPixels(rt0,0,0,rt0.width,rt0.height,b0);
-  let a0=0; for(let i=0;i<b0.length;i+=4) if(b0[i]>8) a0++;
-  // B: same render but with the camera on all layers, no override material
-  const rt=window.__outline.rt; const cam=g.renderer.xr? null:null;
-  const T=window.__THREE; const camObj = (window.__cam||null);
-  g.renderer.setRenderTarget(rt); g.renderer.setClearColor(0x000000,1); g.renderer.clear();
-  const savedOv = g.scene.overrideMaterial; g.scene.overrideMaterial = null;
-  g.renderer.render(g.scene, (window.__dbgCam||g.camera||null) && (window.__dbgCam||g.camera));
-  g.scene.overrideMaterial = savedOv;
-  const b1=new Uint8Array(rt.width*rt.height*4); g.renderer.readRenderTargetPixels(rt,0,0,rt.width,rt.height,b1);
-  let a1=0; for(let i=0;i<b1.length;i+=4) if(b1[i]>8) a1++;
-  g.renderer.setRenderTarget(null);
-  window.__silhouetteMask();
-  const rt=window.__outline.rt; const buf=new Uint8Array(rt.width*rt.height*4);
-  g.renderer.readRenderTargetPixels(rt,0,0,rt.width,rt.height,buf);
-  let nz=0,mx=0; for(let i=0;i<buf.length;i+=4){ if(buf[i]>8) nz++; if(buf[i]>mx) mx=buf[i]; }
-  const after=[]; pl.traverse(o=>{ if(o.isMesh) after.push(o.layers.mask); });
-  return {n:after.length, after:after.slice(0,3), maskNonZero:nz, maskMax:mx, shippedMask:a0, normalSceneRender:a1, hasCam: !!g.camera}; });
-console.log(JSON.stringify(out));
-await b.close(); srv.close(); process.exit(0);
+import puppeteer from 'puppeteer-core';
+const b=await puppeteer.connect({browserURL:'http://127.0.0.1:9222',defaultViewport:null,protocolTimeout:200000});
+const pg=await b.newPage();
+await pg.setCacheEnabled(false);
+await pg.goto(process.argv[2],{waitUntil:'load',timeout:60000});
+await pg.waitForFunction(()=>window.__g&&window.__startLevel,{timeout:60000,polling:300}).catch(()=>{});
+await new Promise(r=>setTimeout(r,1200));
+const out=await pg.evaluate(()=>{
+  const g=window.__g,S=g.S,LANE=2.4,log=[];
+  // where do bars live?
+  const barSpots=[];
+  for(let l=1;l<=6;l++){
+    window.__startLevel(l);
+    let d=S.s, guard=0; const seen=new Set();
+    while(guard++<80){
+      g.advance(d); g.upd(1/60);
+      for(const e of g.entities()) if(e.type==='bar'||e.type==='gate') { const k=e.type+'@'+Math.round(e.s); if(!seen.has(k)){seen.add(k);barSpots.push({l,type:e.type,s:Math.round(e.s),lane:e.lane,d:e.d,h:e.h});} }
+      d+=100;
+    }
+  }
+  log.push({barSpots:barSpots.slice(0,20), barCount:barSpots.length});
+  // why did L4 and L6 miss?
+  for(const li of [3,5]){
+    window.__startLevel(li+1); g.advance([902,2402,4902,7902,11902,15002][li]); g.upd(1/60);
+    const ents=g.entities();
+    const cand=ents.filter(e=>e.type==='block'&&e.s>S.s+8&&e.s<S.s+500).sort((a,b)=>a.s-b.s)[0];
+    for(const e of ents){ if(e!==cand && (e.type==='block'||e.type==='mover') && Math.abs(e.s-cand.s)<80) e.s=-99999; }
+    S.s=cand.s-6; S.sBefore=S.s; S.x=cand.lane*LANE; S.y=0; S.vy=0; S.hits=0; S.over=false; S.invul=0; S.slide=0;
+    const ticks=[];
+    for(let i=0;i<14;i++){
+      S.speed=[26.16,33.17,41.31,49.82,60.48,72.5][li];
+      g.upd(1/30);
+      const still=ents.includes(cand);
+      ticks.push({s:+S.s.toFixed(2), x:+S.x.toFixed(2), y:+S.y.toFixed(2), inList:still, es:still?+cand.s.toFixed(1):null, lane:cand.lane, hit:S.hits||0, over:!!S.over, invul:+(S.invul||0).toFixed(2)});
+    }
+    log.push({level:li+1, cand:{s:Math.round(cand.s),lane:cand.lane,d:cand.d,h:cand.h,lethal:!!cand.lethal}, ticks});
+  }
+  return log;
+});
+console.log(JSON.stringify(out,null,1));
+b.disconnect();process.exit(0);

@@ -232,7 +232,7 @@ function roadTex() {
 }
 mark('t_road');
 function LANE_PX(l) { return 128 + l * LANE / (HALF * 2) * 256; }
-const _rt = roadTex(); const roadMat = new THREE.MeshStandardMaterial({ map: _rt, emissiveMap: null, emissive: 0x070809, roughness: .92, metalness: .02, envMapIntensity: .02 }); /* main 01:07: .38 roughness lit the whole road with a specular wash from the sky light and turned the near-black asphalt grey - the wet look comes from the smears and the bloom, not from a shiny slab */ /* main 01:05 (owner: «الاضاءه والجوده مش احسن حاجه», then «انا عايز النعومه»): .92 roughness made the asphalt matte, so every light sat ON it as a flat patch. At .34 it answers the kerb bars, the coins and the sky with a soft specular smear - the wet look, no extra geometry. */ /* emissiveMap removed at 01:55: with the map on, the emissive multiplied the same near-black texture and never reached the road. The emissive is now flat, and ROAD_EMIS below is what actually sets it every theme change. */
+const _rt = roadTex(); const roadMat = new THREE.MeshStandardMaterial({ map: _rt, emissiveMap: null, emissive: 0x000000, roughness: .98, metalness: 0, envMapIntensity: 0 }); /* art port 2026-12-08 (ART-PATCH-2026-12-08.md, item 1): the deck is matte black and unlit - no emissive, no specular, no env response. The wet look came from a specular wash that turned the asphalt into a teal sheet. */ /* main 01:07: .38 roughness lit the whole road with a specular wash from the sky light and turned the near-black asphalt grey - the wet look comes from the smears and the bloom, not from a shiny slab */ /* main 01:05 (owner: «الاضاءه والجوده مش احسن حاجه», then «انا عايز النعومه»): .92 roughness made the asphalt matte, so every light sat ON it as a flat patch. At .34 it answers the kerb bars, the coins and the sky with a soft specular smear - the wet look, no extra geometry. */ /* emissiveMap removed at 01:55: with the map on, the emissive multiplied the same near-black texture and never reached the road. The emissive is now flat, and ROAD_EMIS below is what actually sets it every theme change. */
 const deckMat = new THREE.MeshStandardMaterial({ color: 0x0b0e14, roughness: .7, metalness: .15, side: THREE.DoubleSide }); /* light deck: on near-black asphalt the old dark deck disappeared */
 const orangeMat = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x0ea5b7, emissiveIntensity: 2.0, roughness: .35 });
 const blueMat = new THREE.MeshStandardMaterial({ color: 0x4aa8ff, emissive: 0x2a7aff, emissiveIntensity: 2 });
@@ -255,8 +255,8 @@ const winTexes = WIN_PAL.map(([lit, unlit, dens]) => { const c = document.create
   for (let y = 0; y < 16; y++) for (let x = 0; x < 8; x++) { const r = Math.random(); g.fillStyle = r < dens * .7 ? lit[0] : r < dens ? lit[1] : unlit; g.fillRect(x * 16 + 3, y * 8 + 2, 10, 4); }
   g.fillStyle = '#26232e'; for (let x = 0; x < 128; x += 32) g.fillRect(x, 0, 2, 128);
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; });
-const ROAD_EMIS = [0x070809, 0x070809, 0x070809, 0x070809, 0x070809, 0x070809]; /* main 23:42: wet asphalt at night is colourless - every level gets the same neutral near-black, and all colour on the road comes from a light sitting on it */ /* all six at 0x1a1512 (main 01:55): applyTheme sets this every level change, so the constructor value never survives. Flat 0x1a1512 with no emissive map is ~7x the light of 0x2a2a2a multiplied by a 0.09 texture. */ /* L1 only: the asphalt's own glow was most of its brightness, so the tint alone could not separate the rider */
-const WIN_GLOW = [1.3, 1.15, 1.05, 1.2, .95, 1.35], ROAD_TINT = [0x14171c, 0x14171c, 0x14171c, 0x14171c, 0x14171c, 0x14171c] /* L1 asphalt darkened (main 00:11): the rider and the lit road shared one warm hue and the figure sank into it. Only the road surface moved: buildings, curbs and sky keep the level's palette. */;
+const ROAD_EMIS = [0, 0, 0, 0, 0, 0]; /* main 23:42: wet asphalt at night is colourless - every level gets the same neutral near-black, and all colour on the road comes from a light sitting on it */ /* all six at 0x1a1512 (main 01:55): applyTheme sets this every level change, so the constructor value never survives. Flat 0x1a1512 with no emissive map is ~7x the light of 0x2a2a2a multiplied by a 0.09 texture. */ /* L1 only: the asphalt's own glow was most of its brightness, so the tint alone could not separate the rider */
+const WIN_GLOW = [1.3, 1.15, 1.05, 1.2, .95, 1.35], ROAD_TINT = [0x0a0a0b, 0x0a0a0b, 0x0a0a0b, 0x0a0a0b, 0x0a0a0b, 0x0a0a0b] /* L1 asphalt darkened (main 00:11): the rider and the lit road shared one warm hue and the figure sank into it. Only the road surface moved: buildings, curbs and sky keep the level's palette. */;
 const THW = [[.55, 1.35], [.8, 1.1], [1.15, .8], [1.3, .9], [.7, 1.2], [1.45, 1.0]]; /* tower height/width multiplier per level */
 const towerMat = new THREE.MeshStandardMaterial({ map: winTex, emissiveMap: winTex, emissive: 0xffffff, emissiveIntensity: 1.3, roughness: .5, metalness: .7 });
 mark('t_win');
@@ -291,9 +291,7 @@ const latticeMat = new THREE.MeshStandardMaterial({ map: latticeTex, alphaTest: 
 mark('t_lattice');
 const lockerTex = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 160; const g = c.getContext('2d'); g.fillStyle = '#060a14'; g.fillRect(0, 0, 512, 160); g.strokeStyle = '#22d3ee'; g.lineWidth = 8; g.strokeRect(6, 6, 500, 148);
   g.fillStyle = '#22d3ee'; for (let i = 0; i < 3; i++) { g.fillRect(28 + i * 38, 34, 30, 92); g.fillStyle = '#060a14'; g.fillRect(36 + i * 38, 44, 14, 8); g.fillStyle = '#22d3ee'; }
-  g.textBaseline = 'middle'; g.fillStyle = '#ffc84a'; const boxL = 150, boxR = 500, boxW = boxR - boxL; let fs = 92; g.font = `900 ${fs}px system-ui,Arial,sans-serif`;
-  while (g.measureText('LOCKER').width > boxW - 12 && fs > 24) { fs -= 4; g.font = `900 ${fs}px system-ui,Arial,sans-serif`; }
-  { const tw = g.measureText('LOCKER').width; g.fillText('LOCKER', boxL + (boxW - tw) / 2, 84); } /* centred inside the panel: the word used to start at a fixed x and lose its first letter on narrow panels */
+  /* owner: no brand name in the game - lettering removed, board and doors kept */ /* centred inside the panel: the word used to start at a fixed x and lose its first letter on narrow panels */
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; })();
 const lockerMat = new THREE.MeshBasicMaterial({ map: lockerTex, toneMapped: false });
 mark('t_locker');
@@ -535,6 +533,17 @@ const wetSheen = new THREE.Mesh(new THREE.PlaneGeometry(10.6, 80).rotateX(-Math.
 /* main 23:42: the sheen is GONE. Mirroring the horizon band turned the whole surface cyan; the road is black and every
    bit of light on it comes from a discrete source. Kept in the file, never added to the scene, so the log can name what
    was removed and why. */ wetSheen.visible = false; const _smM = new THREE.Matrix4();
+/* guiding arrows (owner: «ف اول مرحله لازم اسهم ارشاديه»): for the first 1,000 m of level 1, three cyan chevrons sit on the
+   deck in the lane that is actually free and point at the gap, so they lead the rider instead of decorating the road. They are
+   driven from the nearest obstacle ahead, so they always agree with the road; past 1,000 m nothing is drawn. */
+const arrowTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d');
+  g.clearRect(0, 0, 64, 64); g.strokeStyle = '#0f5f6b'; g.lineWidth = 10; g.lineCap = 'butt'; g.lineJoin = 'miter';
+  /* main 06:50: flat-on-road chevrons keep getting bloomed into bars. Standing the chevron up, tilted back toward the camera, is the only version that reads as an arrow from the chase camera. */
+  g.beginPath(); g.moveTo(5, 56); g.lineTo(32, 18); g.lineTo(59, 56); g.stroke();
+  const t = new THREE.CanvasTexture(c); t.needsUpdate = true; return t; })();
+const arrowMat = new THREE.MeshBasicMaterial({ map: arrowTex, transparent: true, opacity: 1, alphaTest: .3, depthWrite: false, toneMapped: false, fog: false }); /* normal blending, not additive: additive on a teal deck washed the cyan to white dashes */
+const ARROW_TILT = 0.85;
+const guideArrows = []; for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 2.8), arrowMat); m.visible = false; m.renderOrder = 3; m.frustumCulled = false; scene.add(m); guideArrows.push(m); }
 const riderShadow = new THREE.Mesh(new THREE.PlaneGeometry(.56, .78).rotateX(-Math.PI / 2), riderShadowMat); riderShadow.frustumCulled = false; riderShadow.renderOrder = 4; riderShadow.visible = false;
 /* owner 01:48 «لازم تشيلي اي ظل من اللعبه لانها بقت نيون»: the game is neon now, so it casts no shadow. The rider's dark
    ellipse is not added to the scene at all. The object is kept only so the probe hooks that reference it still resolve. */
@@ -706,6 +715,7 @@ const OB = (() => { const mk = (c, e = .42) => new THREE.MeshStandardMaterial({ 
 const RED_P = s => .14 + .055 * levelAt(s); /* 14% at L1, 41% at L6 - the same odds the pattern branch always had */
 const hash01 = x => { const t = Math.sin(x * 12.9898 + 78.233) * 43758.5453; return t - Math.floor(t); };
 const carAt = (v, s, salt = 0) => OB.make(v, hash01(s * 1.7 + salt * 31.7) < RED_P(s));
+let coinSeqGlobal = 0; /* module scope on purpose: a per-chunk counter resets every chunk and filters nothing */
 function buildChunk(ci) { const pg = [];
   const gants = [];
   const rng = mulberry((trackSeed ^ Math.imul(ci + 1, 2654435761)) >>> 0); // per-chunk RNG: chunk content never changes the track (seed reproducible)
@@ -728,18 +738,18 @@ function buildChunk(ci) { const pg = [];
   const mk = (p, u, i, mat) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); if (u) g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(i); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.frustumCulled = false; return m; };
   const road = mk(pos, uv, idx, roadMat); grp.add(road);
   { /* the wet sheen rides the same geometry, a centimetre above the asphalt */
-    const sh = new THREE.Mesh(road.geometry, roadSheenMat); sh.position.y = .012; sh.renderOrder = 1; sh.frustumCulled = false; grp.add(sh); }
+    /* the sheen wash is switched off (opacity 0 since main 01:58), so the quad is not added: it was 11 chunk-sized additive draws of a NaN colour, i.e. the dark ellipse. Material kept for __dbg and blendTheme. */ }
   grp.add(mk(dpos, null, didx, deckMat));
   // rails: top neon strip + dark wall
   const railPts = rl; const rm = mk(railPts, null, rli, steel); rm.material = railMat; grp.add(rm);
   const strip = []; const sidx = [];
   for (let j = 0; j < n; j++) { const f = pts[i0 + j]; for (const sd of [-1, 1]) { const b = f.p.clone().addScaledVector(f.R, sd * (HALF + .15)).addScaledVector(f.U, .8); const c = b.clone().addScaledVector(f.U, .07); strip.push(b.x, b.y, b.z, c.x, c.y, c.z); } }
-  for (let j = 0; j < n - 1; j++) { if (((i0 + j) & 1) !== 0) continue; /* neon kerb: 2 m bar, 2 m dark gap, not a continuous strip */ const r = j * 4; for (const o of [0, 1]) { const A = r + o * 2, A2 = A + 4; sidx.push(A, A2, A + 1, A + 1, A2, A2 + 1, A, A + 1, A2, A + 1, A2 + 1, A2); } }
+  for (let j = 0; j < n - 1; j++) { /* owner 05:47 «لسه الخطوط متقطعه ومش متصله»: the kerb was a 2 m bar with a 2 m dark gap, which reads as a string of separate glowing dots; it is one continuous strip now */ const r = j * 4; for (const o of [0, 1]) { const A = r + o * 2, A2 = A + 4; sidx.push(A, A2, A + 1, A + 1, A2, A2 + 1, A, A + 1, A2, A + 1, A2 + 1, A2); } }
   const sm = mk(strip, null, sidx, orangeMat); sm.material = stripMat; grp.add(sm);
   /* wet reflection under every lit bar: a mirrored quad on the road surface, the bar's own length, reaching REFL metres in
      from the kerb, additive, alpha falling off across the width so it fades into the asphalt instead of ending in a line. */
   { const REFL = 4.6, ROWS = 8, rp = [], rc = [], ri = []; /* main 01:05: 2 m of reflection read as a patch under each bar; 4.6 m with more rows gives the long smear that fades across the road */
-    for (let j = 0; j < n - 1; j++) { if (((i0 + j) & 1) !== 0) continue;
+    for (let j = 0; j < n - 1; j++) { /* art port item 3: the every-other-2 m skip was the dashes in the edge strip and its halo ribbon; both are continuous now */
       const f0 = pts[i0 + j], f1 = pts[i0 + j + 1];
       for (const sd of [-1, 1]) { const base = rp.length / 3;
         for (let r = 0; r < ROWS; r++) { const t = r / (ROWS - 1), a = .048 * Math.pow(1 - t, 1.25); /* owner 02:03: a tenth of .48 */ /* owner 01:52: the kerb reflection smears were reading as colour pooled on the black surface beside the road - dimmed and pulled in tighter */
@@ -755,7 +765,7 @@ function buildChunk(ci) { const pg = [];
   // edge glow (cheap bloom substitute)
   { const gp = [], gu = [], gi = []; const IN = 1.7;
     for (let j = 0; j < n; j++) { const f = pts[i0 + j]; for (const sd of [-1, 1]) { const o = f.p.clone().addScaledVector(f.R, sd * HALF).addScaledVector(f.U, .06), q = f.p.clone().addScaledVector(f.R, sd * (HALF - IN)).addScaledVector(f.U, .06); gp.push(o.x, o.y, o.z, q.x, q.y, q.z); gu.push(0, 0, 1, 0); } }
-    for (let j = 0; j < n - 1; j++) { if (((i0 + j) & 1) !== 0) continue; for (const o of [0, 1]) { const A = j * 4 + o * 2, B = A + 4; gi.push(A, B, A + 1, A + 1, B, B + 1); } }
+    for (let j = 0; j < n - 1; j++) { /* art port item 3: the every-other-2 m skip was the dashes in the edge strip and its halo ribbon; both are continuous now */ for (const o of [0, 1]) { const A = j * 4 + o * 2, B = A + 4; gi.push(A, B, A + 1, A + 1, B, B + 1); } }
     grp.add(mk(gp, gu, gi, glowMat)); }
   /* neon road edging (owner 01:50 «حددي الطريق بالنيون»): the asphalt stays black and unlit - the road is DRAWN by neon
      instead of being lit. Two continuous edge lines and two lane dividers, built from the same track frame as the road, so
@@ -881,7 +891,7 @@ const coinLine = (ls0, s1, cnt, gap, ymod) => { const ls = Math.max(-1, Math.min
   /* owner 01:47 «خفي العملات شويه ... خلي الفكره تبقي هي فن اللاعب»: the road was carpeted. Every other line is dropped and the
      rest are shortened, so a coin is something to go and get rather than something the player runs through. Deterministic: a
      counter, not Math.random, so the fixed level seed still produces the same layout every run. */
-  coinLineN++; if (coinLineN % 3 !== 1) return; cnt = Math.max(2, Math.round(cnt * 0.45)); for (let c = 0; c < cnt; c++) { const m = new THREE.Object3D(); const e = { type: 'coin', s: s1 + c * gap, lane: ls, y: 1.0 + (ymod && flatAt(s1 + c * gap) ? ymod(c, cnt) : 0), m, alive: true }; ents.push(e); place(e, e.y); } };
+  coinLineN++; if ((coinSeqGlobal++) % 28 !== 0) return; cnt = Math.max(2, Math.round(cnt * 0.45)); /* main 06:34: measured properly from the entity distances, L1 was 84 per km (about 210 per 2.5 km). Halving the line rate targets about 42 per km */ /* main 06:25: measured 392 per 2.5 km on L1 with one line in five; one in fourteen and a little shorter puts it near 110 */ /* main 05:52 item 5: a measured L1 run held 562 coins in 2.5 km - the road was carpeted. The gate counter is GLOBAL: coinLineN was reset per chunk, so with one call per chunk the per-chunk counter never filtered anything. One line in five, half length. */ for (let c = 0; c < cnt; c++) { const m = new THREE.Object3D(); const e = { type: 'coin', s: s1 + c * gap, lane: ls, y: 1.0 + (ymod && flatAt(s1 + c * gap) ? ymod(c, cnt) : 0), m, alive: true }; ents.push(e); place(e, e.y); } };
     if (recovery) {
       if (pts[i0 + 10].kind === 'loop') coinLine(0, startS + 2, 15, 2.5); else coinLine(lane, s0, 10, 2.4, (c, n) => Math.sin(c / (n - 1) * Math.PI) * .8);
       if (startS - lastPU >= 400 && !pts[i0].intense) { lastPU = startS; const kinds = ['shield', 'magnet', 'speed', 'boost']; const kd = kinds[(rng() * 4) | 0]; const pm = makePU(kd); grp.add(pm); const e = { type: 'pu', kind: kd, s: s0 + 10 * 2.4 + 4, lane, m: pm, alive: true }; ents.push(e); place(e, 1.2); }
@@ -899,46 +909,20 @@ const coinLine = (ls0, s1, cnt, gap, ymod) => { const ls = Math.max(-1, Math.min
         const list = byLevel[Math.max(0, Math.min(5, L))];
         let allow = (band === 0 && list.length > 1) ? [list[list.length - 1]] : list;
         if (allow.indexOf(pat) < 0) pat = allow[Math.floor(so * 7) % allow.length]; } if (typeof window !== 'undefined' && window.__kinds) window.__kinds.push({ lv: L, prog: +lvlProg(so).toFixed(3), pat }); /* probe only */ /* a level opens with one or two types and ends with all of them (main 5:16) */
-      if (pat === 'pit') {
-        /* a hole in the deck: jump it. h 0.35 means the existing vertical band lets a jumping rider through and catches a
-           grounded one, so no separate collision rule is needed. */
-        const pg2 = new THREE.Group();
-        const hole = new THREE.Mesh(new THREE.PlaneGeometry(LANE * .92, 2.6).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x05040a })); hole.position.y = .025; pg2.add(hole);
-        for (const [dx2, dz2, sx2, sz2] of [[0, 1.34, LANE * .98, .16], [0, -1.34, LANE * .98, .16], [LANE * .46, 0, .16, 2.6], [-LANE * .46, 0, .16, 2.6]]) { const fr = new THREE.Mesh(boxGeo, mkHaz(0xffd01f)); fr.scale.set(sx2, .07, sz2); fr.position.set(dx2, .05, dz2); pg2.add(fr); }
-        grp.add(pg2); const e = { type: 'pit', s: so, lane, h: .35, d: 2.6, m: pg2 }; ents.push(e); place(e, 0);
+      if (pat === 'pit') { /* every obstacle is a car (main 05:59, defect 2). The hole in the deck is gone: a low car sits in the lane and is jumped exactly as the hole was, and its height is under 1.45 m so the arc clears it. */
+        const ov = carAt((ci + lane + 2) % 6, so, 7); grp.add(ov.m); const e = { type: 'block', s: so, lane, h: ov.h, d: ov.d, m: ov.m, lethal: !!ov.m.userData.lethal }; ents.push(e); place(e, 0);
         coinLine(lane, so - 9, 4, 2.2);
       } else if (pat === 'block') {
         const ov = OB.make((ci + lane + 1) % 6, rng() < redP); grp.add(ov.m); const e = { type: 'block', s: so, lane, h: ov.h, d: ov.d, m: ov.m, lethal: !!ov.m.userData.lethal }; ents.push(e); place(e, 0);
         coinLine(lane === 1 ? 0 : lane + 1, so - 8, 5, 2.0);
-      } else if (pat === 'bar' || pat === 'elec') {
-        const col = pat === 'elec' ? 0x2a8fff : 0xffb020; /* main 00:42 (main's call): the slide-under beam was red, and red belongs to the player - amber hazard striping reads as duck under and stays in the neon palette */ const g = new THREE.Group();
-        const bar = new THREE.Mesh(boxGeo, pat === 'elec' ? new THREE.MeshStandardMaterial({ map: hazardW, emissiveMap: hazardW, emissive: 0x6ab4ff, emissiveIntensity: 1.2, roughness: .4 }) : mkHaz(col)); bar.scale.set(LANE * 3, .5, .8); bar.position.y = 1.55; g.add(bar);
-        for (const sd of [-1, 1]) { const q = new THREE.Mesh(boxGeo, pat === 'elec' ? steel : orangeMat); q.scale.set(.42, 1.8, .42); q.position.set(sd * (LANE * 1.5 + .1), .9, 0); g.add(q); const bp = new THREE.Mesh(boxGeo, steel); bp.scale.set(.95, .14, .95); bp.position.set(sd * (LANE * 1.5 + .1), .07, 0); g.add(bp); const wb = new THREE.Mesh(boxGeo, whiteMat2); wb.scale.set(.45, .22, .45); wb.position.set(sd * (LANE * 1.5 + .1), .7, 0); g.add(wb); }
-        /* slide cue: three white down-chevrons on both faces of the bar, so "go under" reads from far away instead of the gate looking like a hanging billboard */
-        { /* three white down arrows on both faces: "go under" must read at 40 m, where the bare green bar read as a hanging billboard */
-          const cc = document.createElement('canvas'); cc.width = 384; cc.height = 96; const cg2 = cc.getContext('2d');
-          cg2.fillStyle = '#0d1a10'; cg2.fillRect(0, 0, 384, 96); cg2.fillStyle = '#ffffff';
-          for (const ax of [64, 192, 320]) { cg2.beginPath(); cg2.moveTo(ax - 36, 12); cg2.lineTo(ax, 58); cg2.lineTo(ax + 36, 12); cg2.lineTo(ax + 20, 12); cg2.lineTo(ax, 34); cg2.lineTo(ax - 20, 12); cg2.closePath(); cg2.fill(); }
-          const cueTex = new THREE.CanvasTexture(cc);
-          for (const zf of [.44, -.44]) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(LANE * 3 * .92, .5), new THREE.MeshBasicMaterial({ map: cueTex })); pl.position.set(0, 1.55, zf + (zf > 0 ? .01 : -.01)); if (zf < 0) pl.rotation.y = Math.PI; g.add(pl); } }
-        /* hazard strip on the asphalt 8 m before the gate (main 3:40): the road takes a big share of the frame, so the warning reads
-           from 40 m where a mark on the thin bar face does not. Laid flat on the road with the track frame's own basis. */
-        if (pat === 'bar') { const sf = pts[Math.max(0, Math.round((so - 8) / DS))];
-          if (sf) { /* bold yellow/black diagonal stripes, 0.9 opacity and wider than the gate: the first attempt read as a dark slot in the
-                       asphalt instead of a warning (main 4:11) */
-            if (!window.__hzTex) { const hc = document.createElement('canvas'); hc.width = 256; hc.height = 64; const hg3 = hc.getContext('2d');
-              hg3.fillStyle = '#ffd21a'; hg3.fillRect(0, 0, 256, 64); hg3.fillStyle = '#12100f';
-              for (let x = -80; x < 340; x += 44) { hg3.beginPath(); hg3.moveTo(x, 0); hg3.lineTo(x + 22, 0); hg3.lineTo(x + 22 + 64, 64); hg3.lineTo(x + 64, 64); hg3.closePath(); hg3.fill(); }
-              const t2 = new THREE.CanvasTexture(hc); t2.wrapS = t2.wrapT = THREE.RepeatWrapping; t2.repeat.set(3, 1); window.__hzTex = t2; }
-            const sm = new THREE.Mesh(new THREE.PlaneGeometry(LANE * 3.6, 4.2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: window.__hzTex, transparent: true, opacity: .9, depthWrite: false }));
-            sm.position.copy(sf.p).addScaledVector(sf.U, .03); sm.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(sf.R, sf.U, sf.F)); grp.add(sm); } }
-        grp.add(g); const e = { type: 'bar', s: so, lane: 0, m: g, d: .8 }; ents.push(e); place(e, 0);
+      } else if (pat === 'bar' || pat === 'elec') { /* the slide gate is gone (main 05:59: every obstacle is a car, the gate included). A car cannot be ducked under, so both slide obstacles are jumpable cars now; the slide input stays for the yellow shatter, which is held for tomorrow. */
+        const ov = carAt((ci + lane + 4) % 6, so, 11); grp.add(ov.m); const e = { type: 'block', s: so, lane, h: ov.h, d: ov.d, m: ov.m, lethal: !!ov.m.userData.lethal }; ents.push(e); place(e, 0);
         coinLine(lane, so - 12, 5, 2.0);
-      } else if (pat === 'wall') {
-        for (let k = -1; k <= 1; k++) if (k !== lane) { const m = getObs(mkHaz(0xff2a2a)); m.scale.set(LANE * .86, 1.8, 1.0); grp.add(m); const e = { type: 'wall', s: so, lane: k, h: 1.8, d: 1.0, m, lethal: false }; /* red for visibility, not lethality - a wall costs a heart like anything else non-lethal */ ents.push(e); place(e, .9); }
+      } else if (pat === 'wall') { /* the barrier wall became two cars in the two lanes he is not in: the same forced lane change, with real traffic instead of a purple slab */
+        for (let k = -1; k <= 1; k++) if (k !== lane) { const ov = carAt((ci + k + 5) % 6, so, 3 + k); grp.add(ov.m); const e = { type: 'block', s: so, lane: k, h: ov.h, d: ov.d, m: ov.m, lethal: !!ov.m.userData.lethal }; ents.push(e); place(e, 0); }
         coinLine(lane, so - 10, 5, 2.0);
-      } else { // moving orange barrier sweeping lanes -1..0, lane +1 always free
-        const m = getObs(mkHaz(0xff8a1f)); m.scale.set(LANE * .86, 1.6, 1.0); grp.add(m); const e = { type: 'mover', s: so, lane: -1, x: 0, h: 1.6, d: 1.0, m, ph: rng() * 6.28, period: 2.4 }; ents.push(e); place(e, .8);
+      } else { /* the sweeping barrier became a car doing the same sweep: it drifts across lanes -1..0 and lane +1 is always free. The sweep is driven by e.type === 'mover' in the update, so the type stays and the mesh is a car. */
+        const ov = carAt(0, so, 17); grp.add(ov.m); const e = { type: 'mover', s: so, lane: -1, x: 0, h: ov.h, d: ov.d, m: ov.m, lethal: false, ph: rng() * 6.28, period: 2.4 }; ents.push(e); place(e, .8);
         coinLine(1, so - 8, 6, 2.0);
       }
       if (twoSlot && rng() < (lvlProg(so) > .8 ? .85 : lvlProg(so) > .2 ? .6 : .25)) { /* main 02:24: the second obstacle of a pair sits at least 0.60 s of travel after the first - a hard floor, not an average. At L6's 72.5 m/s that is 43.5 m, and it is also 5x the 0.115 s a lane change takes, so the gap is physically passable. */ const need2 = speedAt(so) * .60; let lane2 = (rng() * 3 | 0) - 1; if (lane2 === lane) lane2 = lane === 1 ? 0 : lane + 1; const so2 = so + Math.max(18, need2); const ov = OB.make((ci + lane2 + 4) % 6, rng() < redP); grp.add(ov.m); const e = { type: 'block', s: so2, lane: lane2, h: ov.h, d: ov.d, m: ov.m, lethal: !!ov.m.userData.lethal, pair: lvlProg(so2) > .8 ? 1 : 0 }; ents.push(e); place(e, 0); }
@@ -1003,8 +987,9 @@ const coinLine = (ls0, s1, cnt, gap, ymod) => { const ls = Math.max(-1, Math.min
       for (let i = 0; i < a.length - 1 && n < 10; i++) { const g = a[i + 1] - a[i]; if (g <= 25) continue; const sf = a[i] + g / 2;
         const minSep = Math.max(12, speedAt(sf) * .85); /* readable at the speed of that metre, not a flat 25 m */
         if (sf - a[i] < minSep || a[i + 1] - sf < minSep) { /* cannot be split safely: fill it with a coin arc instead of a second obstacle */
+          if (Math.round(a[i]) & 1) continue; /* main 06:36: half of these gap arcs are dropped - they, not the coin lines, were most of the 79 coins per km */
           const n2 = Math.max(3, Math.min(5, Math.round(g / 5.0)));
-          for (let c2 = 1; c2 < n2; c2++) { const sc2 = a[i] + g * c2 / n2; const q2 = pts[Math.min(pts.length - 1, Math.floor(sc2 / DS))]; if (!q2 || q2.kind === 'loop') continue;
+          for (let c2 = 1; c2 < n2; c2++) { /* every coin inside the arcs that survive: with every other arc dropped, L1 measured 24 per km, under the ~40 target */ const sc2 = a[i] + g * c2 / n2; const q2 = pts[Math.min(pts.length - 1, Math.floor(sc2 / DS))]; if (!q2 || q2.kind === 'loop') continue;
             if (ents.some(e => e.type === 'coin' && e.lane === +L && Math.abs(e.s - sc2) < 1.6)) continue;
             const m2 = new THREE.Object3D(); const e2 = { type: 'coin', s: sc2, lane: +L, y: .9 + Math.sin(c2 / n2 * Math.PI) * .7, m: m2, alive: true }; ents.push(e2); place(e2, e2.y); gateStats.arcCoins = (gateStats.arcCoins || 0) + 1; }
           continue; }
@@ -1043,19 +1028,12 @@ const coinLine = (ls0, s1, cnt, gap, ymod) => { const ls = Math.max(-1, Math.min
      so lane change, jump and slide all show up in a normal run. Deterministic: same seed, same sequence. */
   { let bi = 0, si = 0;
     for (const e of ents) { if (e.type !== 'block' || e.s < 60 || !e.m.parent) continue; bi++; const early = lvlProg(e.s) < .2; /* the opening fifth of a level stays on two types (main 5:16) */
-      if (!early && bi % 6 === 2) { const pg3 = new THREE.Group();
-        const hole = new THREE.Mesh(new THREE.PlaneGeometry(LANE * .92, 2.6).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x05040a })); hole.position.y = .025; pg3.add(hole);
-        for (const [dx3, dz3, sx3, sz3] of [[0, 1.34, LANE * .98, .16], [0, -1.34, LANE * .98, .16], [LANE * .46, 0, .16, 2.6], [-LANE * .46, 0, .16, 2.6]]) { const fr = new THREE.Mesh(boxGeo, mkHaz(0xffd01f)); fr.scale.set(sx3, .07, sz3); fr.position.set(dx3, .05, dz3); pg3.add(fr); }
-        e.m.parent.remove(e.m); grp.add(pg3); e.type = 'pit'; e.lethal = false; e.h = .35; e.d = 2.6; e.m = pg3; place(e, 0); continue; }
-      if (!early && ++si % 5 === 4) { const g3 = new THREE.Group();
-        const eb = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ map: hazardW, emissiveMap: hazardW, emissive: 0x6ab4ff, emissiveIntensity: 1.2, roughness: .4 })); eb.scale.set(LANE * 3, .5, .8); eb.position.y = 1.55; g3.add(eb);
-        for (const sd3 of [-1, 1]) { const q3 = new THREE.Mesh(boxGeo, steel); q3.scale.set(.42, 1.8, .42); q3.position.set(sd3 * (LANE * 1.5 + .1), .9, 0); g3.add(q3); }
-        e.m.parent.remove(e.m); grp.add(g3); e.type = 'elec'; e.lethal = false; e.h = 1.8; e.d = .8; e.lane = 0; e.m = g3; place(e, 0); continue; }
+      /* every obstacle is a car (main 05:59, defect 2). This pass is what was actually putting pits, electric gates and bar
+         gates on the road: it converted blocks after the fact. It now only re-bodies a block as a different car, so a run still
+         meets five car bodies and their red twins, and nothing inert reaches the player. */
+      if (!early && bi % 6 === 2) { const ov = carAt((ci + bi) % 6, e.s, 23); e.m.parent.remove(e.m); grp.add(ov.m); e.type = 'block'; e.lethal = !!ov.m.userData.lethal; e.h = ov.h; e.d = ov.d; e.m = ov.m; e.x = e.lane * LANE; place(e, 0); continue; }
       if (!early && ++si % 9 === 7) { const mv = OB.make(0); grp.add(mv.m); e.m.parent.remove(e.m); e.type = 'mover'; e.lethal = false; e.lane = -1; e.x = 0; e.h = 1.6; e.d = 1.0; e.ph = rng() * 6.28; e.period = 2.4; e.m = mv.m; place(e, .8); continue; }
-      if (++si % 7 === 3) { const g2 = new THREE.Group();
-        const bar2 = new THREE.Mesh(boxGeo, mkHaz(0xffb020)); bar2.scale.set(LANE * 3, .5, .8); /* same slide-under type as the pattern gate: amber, not the player's red */ bar2.position.y = 1.55; g2.add(bar2);
-        for (const sd2 of [-1, 1]) { const q2 = new THREE.Mesh(boxGeo, orangeMat); q2.scale.set(.42, 1.8, .42); q2.position.set(sd2 * (LANE * 1.5 + .1), .9, 0); g2.add(q2); }
-        e.m.parent.remove(e.m); grp.add(g2); e.type = 'bar'; e.lethal = false; e.h = 1.8; e.d = .8; e.lane = 0; e.m = g2; place(e, 0); } } }
+      if (++si % 7 === 3) { const ov = carAt((ci + bi + 3) % 6, e.s, 29); e.m.parent.remove(e.m); grp.add(ov.m); e.type = 'block'; e.lethal = !!ov.m.userData.lethal; e.h = ov.h; e.d = ov.d; e.m = ov.m; e.x = e.lane * LANE; place(e, 0); } } }
   /* first-20% kinds (main 6:00 and 8:03): the allow-list only governs the pattern branch, so the padding, gate and
      variety passes still injected bars, walls, movers and electric gates into a level's opening fifth (measured: 3-5
      kinds against a target of 1-2). Every entity that reaches this point is normalised here instead of at one branch, so
@@ -1093,6 +1071,28 @@ const coinLine = (ls0, s1, cnt, gap, ymod) => { const ls = Math.max(-1, Math.min
         if (e.m.parent) e.m.parent.remove(e.m); if (e.m.userData.pool) { for (const ch of [...e.m.children]) e.m.remove(ch); putObs(e.m); } const k = ents.indexOf(e); if (k >= 0) ents.splice(k, 1); continue; }
       prevS = e.s; }
     prevChunkKeptS = prevS; }
+  /* main 05:50 (the walls: a jump-required obstacle could be followed by a bar inside the player's own jump arc). The jump is
+     v0 10.526316 / g 27.700831: apex 2.00 m at 0.38 s, and the player is above a bar's 1.35 m kill band from 0.163 s to
+     0.60 s after takeoff. A bar arriving inside that window after something that must be jumped is unwinnable, so it is
+     removed here - after every pass that can place a bar - and the count is left on the page as window.__trapGate so the
+     sweep can read it instead of guessing. */
+  { const jumpers = ents.filter(e => e.type === 'wall' || (e.type === 'block' && e.h >= 1.0));
+    let removed = 0;
+    for (const b of ents.filter(e => e.type === 'bar')) {
+      let trap = false;
+      for (const j of jumpers) { if (b.s <= j.s) continue; const dt = (b.s - j.s) / speedAt(b.s); if (dt >= .163 && dt <= .65) { trap = true; break; } }
+      if (!trap) continue;
+      if (b.m && b.m.parent) b.m.parent.remove(b.m); if (b.m && b.m.userData.pool) { for (const ch of [...b.m.children]) b.m.remove(ch); putObs(b.m); }
+      const k = ents.indexOf(b); if (k >= 0) ents.splice(k, 1); removed++;
+    }
+    let left = 0; for (const b of ents.filter(e => e.type === 'bar')) for (const j of jumpers) { if (b.s <= j.s) continue; const dt = (b.s - j.s) / speedAt(b.s); if (dt >= .163 && dt <= .65) { left++; break; } }
+    window.__spd = SPD;
+    if (!window.__entSeen) window.__entSeen = new Set();
+    for (const e of ents) { const c = (e.m && e.m.children && e.m.children[0] && e.m.children[0].material && e.m.children[0].material.color) ? e.m.children[0].material.color.getHexString() : ''; window.__entSeen.add(e.type + '|' + Math.round(e.s) + '|' + (e.lethal ? 1 : 0) + '|' + c); }
+    if (!window.__barS) window.__barS = [];
+    for (const b of ents) if (b.type === 'bar') window.__barS.push(Math.round(b.s * 10) / 10);
+    const prev = window.__trapGate || { removed: 0, left: 0, checked: 0 };
+    window.__trapGate = { removed: prev.removed + removed, left, checked: jumpers.length, at: Math.round(startS) }; }
   /* 03:40 (main 03:13, the 499 vs 743 m inconsistency): the damage code is already one path - `crash()` for a lethal
      entity, otherwise one heart and 1.15 s of invulnerability, and the run ends at three hearts. So the inconsistency was
      never the damage model: the bar at 499 m still carried lethal=1 from an earlier conversion pass, and a lethal hit
@@ -1100,6 +1100,19 @@ const coinLine = (ls0, s1, cnt, gap, ymod) => { const ls = Math.max(-1, Math.min
      so none of them may be lethal; only the red car twin is. Cleared here, after every conversion pass, so a future
      conversion cannot reintroduce it. Blocks and walls are left alone: a red car legitimately becomes one of those. */
   for (const e of ents) if (e.lethal && (e.type === 'bar' || e.type === 'pit' || e.type === 'elec' || e.type === 'mover')) { e.lethal = false; gateStats.lethalCleared = (gateStats.lethalCleared || 0) + 1; }
+  /* cars move on the road, and their lights cycle (owner rule: high beam / waiting / ordinary / off). A deterministic third
+     of the cars get their own speed - some oncoming, some slower traffic the rider catches up with - and every car carries a
+     headlight pool on the deck whose brightness walks the four states on its own phase. */
+  { const beamTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d');
+      const gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(210,240,255,0)'); gr.addColorStop(.55, 'rgba(210,240,255,.30)'); gr.addColorStop(1, 'rgba(240,250,255,.55)');
+      g.fillStyle = gr; g.beginPath(); g.moveTo(22, 0); g.lineTo(42, 0); g.lineTo(64, 128); g.lineTo(0, 128); g.closePath(); g.fill();
+      return new THREE.CanvasTexture(c); })();
+    for (const e of ents) { if (e.type !== 'block' && e.type !== 'mover') continue; if (!e.m || !e.m.parent) continue;
+      const h = hash01(e.s * 3.1 + 7.7);
+      if (h < .32) e.v = 2 + h * 40; /* same-direction traffic the rider catches up with. Oncoming cars would shorten the reaction time the spacing gates were measured against, so they are deliberately not in yet */
+      const bm = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 4.2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false }));
+      bm.position.set(0, .035, -3.4); bm.renderOrder = 2; bm.frustumCulled = false; e.m.add(bm);
+      e.beam = bm; e.beamPh = h * 6.283; } }
   /* 03:30: moved here, after the final spacing gate and the L1 lead-in, because both place obstacles AFTER the
      point this pass used to run at - which is why L3 still measured 41 m against a 47.4 m rule. BAR SPACING RULE, per level, derived from that level's own top speed.
      A bar is answered by a slide (0.7 s) that cannot restart for 0.1 s, so one cycle is 0.8 s = 49.6 m at L5's 62 m/s.
@@ -1154,7 +1167,7 @@ const coinLine = (ls0, s1, cnt, gap, ymod) => { const ls = Math.max(-1, Math.min
       gstats.push({ t: e.type, hit: !!hit, beforeCm: before, h: e.h || null, s: +e.s.toFixed(1) });
     }
     if (typeof window !== 'undefined') (window.__groundStats = window.__groundStats || []).push(...gstats);
-    if (list.length) { const dg = new THREE.CircleGeometry(1, 16); dg.rotateX(-Math.PI / 2); const im2 = new THREE.InstancedMesh(dg, contactMat, list.length); im2.frustumCulled = false; const m4 = new THREE.Matrix4();
+    if (false && list.length) { /* owner 05:47 «لازم تشيلي اي ظل من اللعبه»: no contact shadows anywhere - the dark discs under the obstacles were the soft dark ovals on the road */ const dg = new THREE.CircleGeometry(1, 16); dg.rotateX(-Math.PI / 2); const im2 = new THREE.InstancedMesh(dg, contactMat, list.length); im2.frustumCulled = false; const m4 = new THREE.Matrix4();
       list.forEach((r, i) => { m4.makeScale(r.rx || r.r, 1, r.r); m4.setPosition(r.x, r.y, r.z); im2.setMatrixAt(i, m4); }); im2.instanceMatrix.needsUpdate = true;
       /* owner 01:48: no shadow under anything. The per-hazard contact discs are no longer added to the group; the geometry is
          still built so the disc size maths above keeps its place in the pass, but nothing is drawn on the road. */
@@ -1293,6 +1306,64 @@ const rimLight = new THREE.PointLight(0xff2a1a, 6, 5.5, 2); rimLight.position.se
 const rimKey = new THREE.SpotLight(0xff2a1a, 0, 4.5, .55, .5, 1.6); rimKey.position.set(.5, 2.35, -1.45); rimKey.target.position.set(0, .95, .2); rimKey.layers.set(1); player.add(rimKey); player.add(rimKey.target); /* the rim light sat in FRONT of the rider (z +1.0), which flattened him into a dark blob. Behind and above, it lights the shoulder and helmet edge that faces away from the camera, so the silhouette separates from the asphalt (main 4:16) */
 const _qHead = new THREE.Quaternion(), _yAxis = new THREE.Vector3(0, 1, 0);
 const _qRide = new THREE.Quaternion(), _eRide = new THREE.Euler(), _qRideT = new THREE.Quaternion();
+/* main 04:38 (from main's verdict on the live slide): pitch him further back and drop the hips further so the silhouette alone says slide from the play camera, and park the run clip so the legs are held. */
+/* main 05:36: the slide is a low crouch-slide built in WORLD directions, not one guessed pitch. Negative pitch rolled
+   his face into the road (measured: face axis -0.96 y), so the body is now pitched back only enough to keep the back to
+   the camera, the head is lifted, the hips are held near the road, and both legs are aimed forward with the knees turned
+   out. Nothing is scaled: he keeps his size and simply gets low. */
+const SLIDE_TUNE = { pitch: .70, hips: .34, clipT: .34, splay: 1.6, thighDeg: 15, shinDeg: 5, neck: .45 };
+const _qAim = new THREE.Quaternion(), _vAim = new THREE.Vector3(), _vAimY = new THREE.Vector3(0, 1, 0), _vHip = new THREE.Vector3();
+let slideBones = null;
+const aimBone = (bone, dir, sign) => { if (!bone || !bone.parent) return; bone.parent.getWorldQuaternion(_qAim);
+  _vAim.set(dir[0], dir[1], dir[2]).normalize().applyQuaternion(_qAim.invert());
+  _vAimY.set(0, sign, 0); bone.quaternion.setFromUnitVectors(_vAimY, _vAim); };
+const boneSign = (bone, child) => { if (!bone || !child) return 1; const e = bone.matrixWorld.elements, c = child.matrixWorld.elements;
+  const y = [e[4], e[5], e[6]], seg = [c[12] - e[12], c[13] - e[13], c[14] - e[14]];
+  return (y[0] * seg[0] + y[1] * seg[1] + y[2] * seg[2]) >= 0 ? 1 : -1; };
+/* main 07:32: from the chase camera the arms read as a stance, not a run - elbows flared out and fists parked at the waist.
+   After the Run clip has been evaluated, each upper arm's sagittal angle is set from the OPPOSITE leg so the arms pump in
+   counter-phase with the stride, the elbow is brought in toward the ribs, and the elbow fold is kept but opened a little so
+   the hand rides up to chest height at the front of the swing. The slide keeps its own authored arm pose: S.slide > 0 skips
+   this entirely, so the slide arms are untouched. */
+const ARM_RUN = { adduct: .38, ratio: 1.20, bias: .25, elbow: 1.30, open: .10 };
+let runArmBones = null;
+const _armP0 = new THREE.Vector3(), _armP1 = new THREE.Vector3(), _armP2 = new THREE.Vector3(), _armP3 = new THREE.Vector3();
+const _armQ = new THREE.Quaternion(), _armQp = new THREE.Quaternion(), _armQd = new THREE.Quaternion();
+const _armAx = new THREE.Vector3(), _armAxX = new THREE.Vector3(1, 0, 0), _armAxZ = new THREE.Vector3(0, 0, 1);
+const armLoc = (bone, root, out) => { bone.getWorldPosition(out); root.worldToLocal(out); return out; };
+function armRot(bone, axisLocal, angle, root) {
+  if (!angle || !bone || !bone.parent) return;
+  _armAx.copy(axisLocal).applyQuaternion(root.getWorldQuaternion(_armQ)).normalize();
+  bone.parent.getWorldQuaternion(_armQp).invert();
+  _armAx.applyQuaternion(_armQp).normalize();
+  _armQd.setFromAxisAngle(_armAx, angle);
+  bone.quaternion.premultiply(_armQd);
+  bone.updateMatrixWorld(true);
+}
+function runArmPose(root) {
+  if (!root) return;
+  if (!runArmBones) {
+    const B = {}; root.traverse(o => { if (o.isBone) B[o.name.replace(/^mixamorig/, '')] = o; });
+    if (!B.LeftArm || !B.RightArm || !B.LeftForeArm || !B.RightForeArm || !B.LeftHand || !B.RightHand || !B.LeftUpLeg || !B.LeftLeg || !B.RightUpLeg || !B.RightLeg) return;
+    runArmBones = { sides: [
+      { arm: B.LeftArm, fore: B.LeftForeArm, hand: B.LeftHand, leg: B.RightUpLeg, knee: B.RightLeg, sgn: -1 },
+      { arm: B.RightArm, fore: B.RightForeArm, hand: B.RightHand, leg: B.LeftUpLeg, knee: B.LeftLeg, sgn: 1 } ] };
+  }
+  root.updateMatrixWorld(true);
+  const A = ARM_RUN;
+  const sag = (a, b) => Math.atan2(b.z - a.z, -(b.y - a.y));
+  for (const s of runArmBones.sides) {
+    armLoc(s.leg, root, _armP3); armLoc(s.knee, root, _armP1);
+    const legAngle = sag(_armP3, _armP1);
+    const behind = Math.max(0, -(A.ratio * legAngle + A.bias));
+    armRot(s.arm, _armAxZ, s.sgn * (A.adduct - A.open * behind), root);
+    armLoc(s.arm, root, _armP0); armLoc(s.fore, root, _armP1);
+    armRot(s.arm, _armAxX, -(A.ratio * legAngle + A.bias - sag(_armP0, _armP1)), root);
+    armLoc(s.arm, root, _armP0); armLoc(s.fore, root, _armP1); armLoc(s.hand, root, _armP2);
+    const tArm = sag(_armP0, _armP1), fNow = sag(_armP1, _armP2);
+    armRot(s.fore, _armAxX, -((tArm - A.elbow * (tArm - fNow)) - fNow), root);
+  }
+}
 const LEAN_MAX = .33, SLIDE_PITCH = .9, HEAD_YAW = 0.42; /* the body rides sideways (a skate stance); the head turns back toward the run direction */ const _qBB = new THREE.Quaternion(), _eBB = new THREE.Euler(); let headBone = null, jumpAct = null, idleAct = null, airState = false, charMixer = null, charLean = null, riderReady = false, riderFail = null, riderPct = 0;
 let deckRelock = 0;
 /* two-step lock: zero the offset, measure, then apply. Measuring with a stale offset still in place is what put the
@@ -1491,30 +1562,10 @@ function loadRider() { if (riderStarted) return riderPromise; riderStarted = tru
   const _onModel = gltf => { try { onStockRider(gltf); riderReady = true; riderPct = 1; $('bootBar') && ($('bootBar').style.width = '100%'); window.__riderStart(); } catch (e) { riderFail = e; window.__avatar = { ready: false, err: String(e && e.stack || e) }; window.__riderStart(); } };
   const _onErr = e => { riderFail = e; window.__avatar = { ready: false, err: String(e && e.message || e) }; window.__riderStart(); };
   const _onProg = ev => { const tot = ev.lengthComputable && ev.total ? ev.total : MODEL_BYTES; riderPct = Math.min(1, ev.loaded / tot); const bb = $('bootBar'); if (bb) { bb.style.width = (riderPct * 100).toFixed(0) + '%'; $('bootPct').textContent = (riderPct * 100).toFixed(0) + '%'; } const bt = $('bootTxt'); if (bt) bt.textContent = tt('loading') + ' ' + (riderPct * 100).toFixed(0) + '%'; };
-  /* the approved character is 5.5 MB and cannot go up through the browser upload route (measured
-     ceiling ~120 KB per request), so it ships as parts under models/player-parts/ with a manifest.
-     The assembled bytes are checked against the manifest SHA-256 BEFORE anything parses; a mismatch
-     fails loudly and never falls back to a different character. A missing manifest falls back to the
-     single-file model, which is what a fresh checkout without the parts still needs. */
-  const _parts = async () => {
-    const mr = await fetch('./models/player-parts/manifest.json', { cache: 'no-store' });
-    if (!mr.ok) throw new Error('manifest HTTP ' + mr.status);
-    const man = await mr.json();
-    const bufs = [];
-    for (const n of man.parts) { const r = await fetch('./models/player-parts/' + n, { cache: 'no-store' }); if (!r.ok) throw new Error('part ' + n + ' HTTP ' + r.status); bufs.push(await r.arrayBuffer()); }
-    const total = bufs.reduce((n, b) => n + b.byteLength, 0);
-    if (total !== man.bytes) throw new Error('assembled ' + total + ' bytes, manifest says ' + man.bytes);
-    const out = new Uint8Array(total); let o = 0; for (const b of bufs) { out.set(new Uint8Array(b), o); o += b.byteLength; }
-    const hex = [...new Uint8Array(await crypto.subtle.digest('SHA-256', out))].map(x => x.toString(16).padStart(2, '0')).join('');
-    window.__playerParts = { bytes: total, sha256: hex, match: hex === man.sha256, parts: bufs.length };
-    if (hex !== man.sha256) throw new Error('SHA-256 ' + hex + ' != manifest ' + man.sha256);
-    return out.buffer;
-  };
-  _parts().then(buf => _gl.parse(buf, './models/', _onModel, _onErr)).catch(err => {
-    const m = String(err && err.message || err); window.__playerPartsErr = m;
-    if (/^manifest HTTP/.test(m)) _gl.load(PLAYER_MODEL, _onModel, _onProg, _onErr);
-    else { riderFail = err; window.__avatar = { ready: false, err: 'player parts: ' + m }; window.__riderStart(); }
-  });
+  /* main 05:45: the character is one file again. Git pushes 5 MB in a single commit, so the parts assembly, the
+     manifest and the dot-dot paths are all gone: the game loads models/player.glb and nothing else. */
+  window.__playerFile = PLAYER_MODEL;
+  _gl.load(PLAYER_MODEL, _onModel, _onProg, _onErr);
   return riderPromise; }
 
 // ---------- speed lines: a 2D screen-space overlay, no 3D particles, no extra draw calls
@@ -1539,7 +1590,7 @@ const SpeedFx = (() => {
 // ---------- particles: landing dust, pickup sparks, crash debris. One instanced mesh, so the whole system is one draw call.
 const Fx = (() => {
   const N = 96, geo = new THREE.PlaneGeometry(.24, .24);
-  const mat = new THREE.MeshBasicMaterial({ transparent: true, opacity: .95, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const mat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 1, alphaTest: .3, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
   const mesh = new THREE.InstancedMesh(geo, mat, N); mesh.frustumCulled = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3); scene.add(mesh);
   const P = []; for (let i = 0; i < N; i++) P.push({ life: 0, max: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 1, r: 0, g: 0, b: 0 });
@@ -1660,7 +1711,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) setPa
 
 // themes
 const tgt = { fog: new THREE.Color(), hor: new THREE.Vector3(), mid: new THREE.Vector3(), hs: new THREE.Color(), hg: new THREE.Color() }; const _sheenC = new THREE.Color();
-function applyTheme(l, snap) { const T = THEME[l]; { const m = T.mid, lum = .2126 * m[0] + .7152 * m[1] + .0722 * m[2]; rimMat.color.set(lum > .3 ? 0x0a0810 : 0xff3b30); } if (window.__outline) { const dark = l >= 4; window.__outline.pass.uniforms.uCore.value = dark ? 1.15 : .95; window.__outline.pass.uniforms.uHalo.value = dark ? .90 : .62; } /* 03:00 (L5 player contrast): L5 and L6 are the levels where the background drops under the rim, so the outline gets a higher core and a stronger halo there. Per-level, set from the theme, so the floor travels with the level instead of being one global value */ /* outline tone follows the level's road brightness so the silhouette always separates (feel-numbers item 13) */
+let rimBase = 0xff3b30;
+function applyTheme(l, snap) { const T = THEME[l]; { const m = T.mid, lum = .2126 * m[0] + .7152 * m[1] + .0722 * m[2]; rimBase = (lum > .3 ? 0x0a0810 : 0xff3b30); rimMat.color.setHex(rimBase); } if (window.__outline) { const dark = l >= 4; window.__outline.pass.uniforms.uCore.value = dark ? 1.15 : .95; window.__outline.pass.uniforms.uHalo.value = dark ? .90 : .62; } /* 03:00 (L5 player contrast): L5 and L6 are the levels where the background drops under the rim, so the outline gets a higher core and a stronger halo there. Per-level, set from the theme, so the floor travels with the level instead of being one global value */ /* outline tone follows the level's road brightness so the silhouette always separates (feel-numbers item 13) */
   /* the fog is the sky's horizon colour, not a separate dark tint: anything far away dissolves into the sky instead of
      ending in a hard black band at the horizon (the band was the sky's below-horizon colour showing through). */
   { /* night fog (02:2x): the old expression added +0.35/+0.252/+0.157 before the 1.35 gain, which is why the runtime fog was #ffdba0 - brighter than the road - and why the distance read as cream instead of night. The fog now follows the level's horizon colour and is clamped to the road's own brightness, so nothing far away is ever lighter than the asphalt. */
@@ -1668,7 +1720,7 @@ function applyTheme(l, snap) { const T = THEME[l]; { const m = T.mid, lum = .212
     tgt.fog.setRGB(Math.min(T.hor[0] * .16 * k, FOG_MAX), Math.min(T.hor[1] * .16 * k, FOG_MAX), Math.min(T.hor[2] * .16 * k, FOG_MAX)); }
   { const wt = winTexes[l]; if (towerMat.map !== wt) { towerMat.map = wt; towerMat.emissiveMap = wt; towerMat.needsUpdate = true; } towerMat.emissiveIntensity = WIN_GLOW[l]; roadMat.color.setHex(ROAD_TINT[l]); roadMat.emissive.setHex(ROAD_EMIS[l]); } /* the skyline and the asphalt change with the level (main 5:38) */
   tgt.hor.set(...T.hor); tgt.mid.set(...T.mid); tgt.hs.set(T.hs); tgt.hg.set(T.hg); if (snap) blendTheme(1); swapCity(l); }
-function blendTheme(k) { scene.fog.color.lerp(tgt.fog, k); roadSheenMat.color.lerp(_sheenC.copy(tgt.hor).multiplyScalar(.30), k); sky.material.uniforms.hor.value.lerp(tgt.hor, k); sky.material.uniforms.mid.value.lerp(tgt.mid, k); hemi.color.lerp(tgt.hs, k); hemi.groundColor.lerp(tgt.hg, k); }
+function blendTheme(k) { scene.fog.color.lerp(tgt.fog, k); roadSheenMat.color.lerp(_sheenC.setRGB(tgt.hor.x, tgt.hor.y, tgt.hor.z).multiplyScalar(.30), k) /* main 05:56: Color.copy(tgt.hor) read .r/.g/.b off a Vector3 -> NaN colour. With AdditiveBlending a NaN colour composites to black, and the 11 chunk-sized sheen quads drew the big soft dark ellipse on the deck. setRGB takes the vector's x/y/z. */; sky.material.uniforms.hor.value.lerp(tgt.hor, k); sky.material.uniforms.mid.value.lerp(tgt.mid, k); hemi.color.lerp(tgt.hs, k); hemi.groundColor.lerp(tgt.hg, k); }
 
 // ---------- update / render
 const _cpos = new THREE.Vector3(), _f3 = new THREE.Vector3(), _h = new THREE.Vector3(), _d = new THREE.Vector3(), _q3 = new THREE.Vector3(), _l = new THREE.Vector3(), _aim2 = new THREE.Vector3(); let camFadeEl = null;
@@ -1754,7 +1806,7 @@ function update(dt) {
     else if (window.__linRamp === false) S.speed += (want - S.speed) * (1 - Math.exp(-dt / .80));
     else S.speed = S.speed < want ? Math.min(want, S.speed + acc * dt) : Math.max(want, S.speed - acc * dt);
     S.mul = top > 0 ? S.speed / top : 1;
-    S.s += S.speed * dt;
+    S.sBefore = S.s; S.s += S.speed * dt;
     for (const k in S.pu) if (S.pu[k] > 0) S.pu[k] -= dt; if (S.boostT > 0) { S.boostT -= dt; S.invul = .2; } if (S.invul > 0) S.invul -= dt; if (NODEATH) S.invul = 1; /* test build: permanently invulnerable, so the collision loop never fires and no obstacle can stop the run */
     if (S.y <= .05) { S.coy = 0; S.jumped = 0; } else S.coy = (S.coy || 0) + dt;
     if (S.slideCd > 0) S.slideCd -= dt; if (S.jumpBuf > 0) { S.jumpBuf -= dt; if (S.y <= .05) { S.jumpBuf = 0; act.jump(); } }
@@ -1769,6 +1821,15 @@ function update(dt) {
       if (cityBig.length) { cityRoot.updateMatrixWorld(true); const lp = cityRoot.worldToLocal(_cpos.copy(camera.position)); let hidden = 0; for (const b of cityBig) { const ins = b.box.containsPoint(lp); b.mesh.visible = !ins; if (ins) hidden++; } S.cityHidden = hidden; } }
     const lv = levelAt(S.s); if (lv !== S.level) { S.level = lv; applyTheme(lv); Audio.lvl(); Audio.setLevel(lv); banner(NAMES_AR[lv], NAMES[lv]); }
     const effH = RIDER_H * (S.slide > 0 ? .4 : 1); window.__effH = effH; /* slide: hitbox cut to 40% of the standing height */
+    /* main 10:52: the hazard test was a single-frame proximity window, so at 30 fps on the later levels a block (1.9 m of
+       reach) or a bar (1.5 m) could sit entirely between two frames and never be tested - red cars that do not kill. The
+       segment the player travelled in s this tick is now tested against the hazard's own interval, so nothing can be stepped
+       over at any frame rate. The reach is unchanged (+-0.35 m each side), so the difficulty and the boxes are the same; only
+       the sampling changed. A jump in s larger than 50 m (respawn, level start, a probe) falls back to the point test, so a
+       teleport can never sweep the whole track. The vertical check below still decides a jump: a car he is over in the air is
+       not a hit. */
+    const sPrev = (S.sBefore === undefined || Math.abs(S.s - S.sBefore) > 50) ? S.s : S.sBefore;
+    const pLo = Math.min(sPrev, S.s), pHi = Math.max(sPrev, S.s);
     for (const e of entities) {
       if (e.type === 'coin') { if (!e.alive) continue; const mag = S.pu.magnet > 0 && Math.abs(e.s - S.s) < 6 && Math.abs(e.lane * LANE - S.x) < 6;
         if (mag || (Math.abs(e.s - S.s) < 1 && Math.abs(e.lane * LANE - S.x) < 1.2 && Math.abs(e.y - (S.y + 1)) < 1.3)) { e.alive = false; if (mag && Math.abs(e.s - S.s) >= 1.2) startFlight(e); else { S.coins++; Audio.coin(); } } continue; } /* main 01:25: the coin-collect spark is gone. At the coin's height it was the yellow blob on the ground under his heels; lifted to chest height it was a yellow slab on his back. Neither is wanted - the coin simply disappears and the counter moves. */ /* main 01:24: the collect spark fired at the coin's own height, which is the ground beside his feet - the blocky yellow blob he has complained about twice. It now fires at chest height and rises. */
@@ -1783,7 +1844,7 @@ function update(dt) {
         if (Math.abs(e.m.position.x + e.grp.position.x - wx) > .05 || Math.abs(e.m.position.z + e.grp.position.z - wz) > .05) { e.m.position.x = wx - e.grp.position.x; e.m.position.z = wz - e.grp.position.z; gateStats.snapped = (gateStats.snapped || 0) + 1; } }
       if (e.type === 'mover') { e.x = Math.sin(S.t * Math.PI * 2 / e.period + e.ph) * LANE * .5 - LANE * .5; e.m.position.copy(e.baseP).addScaledVector(e.f.R, e.x); }
       const ex = e.type === 'mover' ? e.x : e.lane * LANE, wid = e.type === 'bar' ? 99 : LANE * .43;
-      if (Math.abs(e.s - S.s) < e.d / 2 + .35 && Math.abs(ex - S.x) < wid + .3 - (e.type === 'mover' ? 0 : 0)) {
+      if (pHi >= e.s - e.d / 2 - .35 && pLo <= e.s + e.d / 2 + .35 && Math.abs(ex - S.x) < wid + .3) {
         /* vertical overlap between the rider box (feet S.y, head S.y + effH) and the hazard box. A slide cuts the rider
            box to 40% of its standing height, so an overhead gate passes a sliding player and kills a standing or jumping
            one, while a road-level block still hits a sliding player. */
@@ -1804,6 +1865,16 @@ function update(dt) {
     }
     updateFlyers(dt);
     $('coins').textContent = S.coins; $('dist').textContent = score(); $('meters').textContent = Math.max(0, (S.s - LVSTART[S.level]) | 0); $('spd').textContent = S.speed.toFixed(1); $('lvl').textContent = 'L' + (S.level + 1);
+    /* distance banner (owner: «بس بعد عدد الامتار البانر يطلع برضو»): every 500 m a neon banner slides in for three and a
+       half seconds with the distance covered. Created lazily, styled to sit inside the game frame, and it never blocks input. */
+    if (!window.__lrBanner) { const d = document.createElement('div'); d.id = 'lr-banner';
+      d.style.cssText = 'position:fixed;left:6%;right:6%;top:9%;padding:10px 14px;border:1px solid rgba(63,230,255,.7);border-radius:10px;background:linear-gradient(90deg,rgba(6,8,16,.94),rgba(10,30,44,.88));color:#c8f9ff;font:600 15px/1.35 system-ui,-apple-system,sans-serif;text-align:center;letter-spacing:.05em;box-shadow:0 0 20px rgba(63,230,255,.32);opacity:0;transition:opacity .35s ease;pointer-events:none;z-index:40;direction:rtl';
+      document.body.appendChild(d); window.__lrBanner = d; window.__lrBannerMark = -1; }
+    { const mk = Math.floor(S.s / 500);
+      if (S.s > 100 && mk !== window.__lrBannerMark) { window.__lrBannerMark = mk;
+        window.__lrBanner.textContent = 'لوكر ران · ' + (mk * 500) + ' متر';
+        window.__lrBanner.style.opacity = 1; clearTimeout(window.__lrBannerT);
+        window.__lrBannerT = setTimeout(() => { window.__lrBanner.style.opacity = 0; }, 3500); } }
     if ($('hits')) $('hits').textContent = '♥'.repeat(Math.max(0, 3 - (S.hits || 0))) + '♡'.repeat(Math.min(3, S.hits || 0));
     $('pus').textContent = Object.keys(S.pu).filter(k => S.pu[k] > 0).map(k => puLabel[k] + Math.ceil(S.pu[k])).join(' · ') + (S.boostT > 0 ? ' ' + puLabel.boost + Math.ceil(S.boostT) : '');
     Audio.wind(S.speed);
@@ -1815,7 +1886,8 @@ function update(dt) {
   if (S.shake > 0) S.shake -= dt;
   if (pts) {
     const f = sample(S.s), p = f.p.clone().addScaledVector(f.R, S.x).addScaledVector(f.U, S.y);
-    player.position.copy(p); groundPlane.position.x = p.x; groundPlane.position.z = p.z; orient(player, f); if (window.__neonRunner) window.__neonRunner.update(dt, S.speed, S.slide > 0); if (window.__runMode) { const rate = Math.max(.12, S.speed / RUN_REF_SPEED); window.__runRate = rate; window.__runMode.mixer.update(dt * rate); } /* speed-driven, continuous: no threshold, no step (main 02:45) */ else if (window.__rig) {
+    { const want = S.pu.shield > 0 ? 0x35e0ff : (S.boostT > 0 ? 0xffd01f : rimBase); if (rimMat.color.getHex() !== want) rimMat.color.setHex(want); } /* shield = cyan rim, boost = gold rim: the power-up reads on the rider's own colour, with no halo (main 05:52) */
+    player.position.copy(p); groundPlane.position.x = p.x; groundPlane.position.z = p.z; orient(player, f); if (window.__neonRunner) window.__neonRunner.update(dt, S.speed, S.slide > 0); if (window.__runMode) { const rate = Math.max(.12, S.speed / RUN_REF_SPEED), T = window.__slideTune || SLIDE_TUNE; window.__runRate = rate; /* main 04:38: the Run clip kept pedalling his legs while he was lying back on the slide, so a slide read as a man running in mid-air. While sliding the mixer is parked on one authored frame and not advanced. */ if (S.slide > 0) { window.__runMode.mixer.setTime(T.clipT); window.__runMode.mixer.update(0); } else { window.__runMode.mixer.update(dt * rate); runArmPose(player); } } /* speed-driven, continuous: no threshold, no step (main 02:45) */ else if (window.__rig) {
       /* the procedural rig owns the body; the game owns the board and the camera. Pose comes from gameplay state. */
       const Rg = window.__rig;
       if (S.over) S.overT = (S.overT || 0) + dt; else S.overT = 0;
@@ -1838,6 +1910,36 @@ function update(dt) {
 
     { const gp = f.p.clone().addScaledVector(f.R, S.x); gp.y = f.p.y + .03; /* the disc stays on the asphalt while the rider is in the air: that is what makes a jump read, since the camera follows the rider vertically */ riderShadow.position.copy(gp); riderShadow.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(f.R, f.U, f.F.clone().negate())); redPool.position.copy(gp); redPool.position.y += .004; redPool.quaternion.copy(riderShadow.quaternion);
     /* the plane geometry is already laid flat in XZ, so the basis alone lays it on the road; an extra rotateX(-90) stood it on edge and the shadow rendered as a sliver */ const hk = Math.min(1, S.y / 1.9); riderShadow.scale.setScalar(1.02 * (1 - .4 * hk)); riderShadowMat.opacity = .30 - .16 * hk; /* main 01:00 (owner: «وظل بيخفي الطريق»): at .64 a near-black disc sat on the lane markings and the kerb light; halved and tightened to the shoes */ riderShadow.visible = false; /* owner 01:48: no shadow anywhere, including under the rider when he is on the ground */ } player.rotateZ(-(S.lane * LANE - S.x) * .08);
+    { /* traffic: cars with their own speed move, and every car's headlight pool walks high beam -> waiting -> ordinary -> off */
+      for (const e of entities) {
+        if (e.type !== 'block' && e.type !== 'mover') continue;
+        if (e.v) { e.s += e.v * dt; const r = rowPos(e.s, e.lane * LANE, 0); if (e.m) { e.m.position.copy(r.p); e.m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(r.f.R, r.f.U, r.f.F.clone().negate())); } }
+        if (e.beam) { const ph = (S.t * .30 + e.beamPh) % 4, st = ph | 0, fr = ph - st;
+          const op = st === 0 ? .17 : st === 1 ? .03 + .025 * Math.abs(Math.sin(S.t * 6 + e.beamPh)) : st === 2 ? .09 : 0; /* main 06:29: at .62 the pools blew the bloom out and the horizon went white - additive light on a bloomed deck has to stay faint */
+          e.beam.material.opacity = op * Math.min(1, Math.max(0, 1 - Math.abs(fr - .5) * .8)); }
+      } }
+    { /* guiding arrows, level 1 only, first 1,000 m */
+      let on = false;
+      if (S.level === 0 && S.s < 1000 && !S.over) {
+        let best = null, bd = 1e9;
+        for (const e of entities) { if (e.type !== 'block' && e.type !== 'mover') continue; const ds = e.s - S.s; if (ds < 7 || ds > 75) continue; if (ds < bd) { bd = ds; best = e; } } /* update() iterates `entities`; `ents` is buildChunk's local list and threw every frame in the first attempt */
+        if (best) {
+          const blocked = best.type === 'mover' ? -1 : best.lane;
+          const cands = [-1, 0, 1].filter(l => l !== blocked);
+          const safe = cands.reduce((a, l) => (Math.abs(l) < Math.abs(a) ? l : a), cands[0]);
+          for (let i = 0; i < guideArrows.length; i++) {
+            const s2 = S.s + 12 + i * 8; /* main 06:45: chain relative to the PLAYER at 14-38 m, not to the car. At 2-8 m a flat chevron foreshortens into a horizontal bar under his hips. */
+            if (s2 > 1000 || s2 > best.s - 6) { guideArrows[i].visible = false; continue; }
+            const r = rowPos(s2, safe * LANE, 1.55);
+            guideArrows[i].position.copy(r.p);
+            guideArrows[i].quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(r.f.R, r.f.U, r.f.F.clone().negate()));
+            guideArrows[i].rotateX(window.__arrowTilt !== undefined ? window.__arrowTilt : ARROW_TILT); /* tilt back toward the camera; sign settled from frames */
+            guideArrows[i].visible = true; on = true;
+          }
+        }
+      }
+      if (!on) for (const a of guideArrows) a.visible = false;
+    }
     const ph = S.t * 13 * (S.y > .05 ? 0 : 1); legs[0].rotation.x = Math.sin(ph) * .9; legs[1].rotation.x = -Math.sin(ph) * .9; arms[0].rotation.x = -Math.sin(ph) * .8; arms[1].rotation.x = Math.sin(ph) * .8;
     const sl = S.slide > 0; body.scale.y += ((sl ? .5 : 1) * BODY_S - body.scale.y) * .3; /* the slide squash drove scale.y back to 1 every frame, which cancelled the fallback's 1.09 match to the model */ if (!S.over) body.rotation.x += ((sl ? .5 : .12) - body.rotation.x) * .25;
     /* main 01:00 (owner: «واللعيب مش بينزلق»): the squash above lands on `body`, the fallback rider, while the visible rider lives
@@ -1845,9 +1947,30 @@ function update(dt) {
        and pitches back on the same state, and the neon runner folds its own legs inside update(). */
     if (window.__stockRider) { /* a real body squashed to 45% reads as a crushed man: he slides instead - body pitched back, hips dropped, proportions kept */
       avatar.scale.y += (RIDER_SCALE - avatar.scale.y) * .35; avatar.rotation.x += (0 - avatar.rotation.x) * .3;
-      if (charLean) { charLean.rotation.x += ((sl ? -0.95 : 0) - charLean.rotation.x) * .35; charLean.position.y += ((sl ? -0.62 : 0) - charLean.position.y) * .35; }
+      if (charLean) { const T = window.__slideTune || SLIDE_TUNE;
+        charLean.rotation.x += ((sl ? T.pitch : 0) - charLean.rotation.x) * .35;
+        if (sl) {
+          if (!slideBones) { const B = {}; charLean.traverse(o => { if (o.isBone) B[o.name] = o; });
+            const g = n => B['mixamorig' + n];
+            slideBones = { B: g, L: g('LeftUpLeg'), R: g('RightUpLeg'), LK: g('LeftLeg'), RK: g('RightLeg'), NK: g('Neck'), H: g('Hips'),
+              sL: boneSign(g('LeftUpLeg'), g('LeftLeg')), sR: boneSign(g('RightUpLeg'), g('RightLeg')),
+              sLK: boneSign(g('LeftLeg'), g('LeftFoot')), sRK: boneSign(g('RightLeg'), g('RightFoot')),
+              LA: g('LeftArm'), RA: g('RightArm'), LFA: g('LeftForeArm'), RFA: g('RightForeArm'),
+              sLA: boneSign(g('LeftArm'), g('LeftForeArm')), sRA: boneSign(g('RightArm'), g('RightForeArm')),
+              sLFA: boneSign(g('LeftForeArm'), g('LeftHand')), sRFA: boneSign(g('RightForeArm'), g('RightHand')) }; }
+          const sb = slideBones, th = T.thighDeg * Math.PI / 180, sh = T.shinDeg * Math.PI / 180, sp = T.splay;
+          aimBone(sb.L, [-sp, -Math.sin(th), -Math.cos(th)], sb.sL); aimBone(sb.R, [sp, -Math.sin(th), -Math.cos(th)], sb.sR);
+          aimBone(sb.LK, [0, -Math.sin(sh), -Math.cos(sh)], sb.sLK); aimBone(sb.RK, [0, -Math.sin(sh), -Math.cos(sh)], sb.sRK);
+          /* main 05:47: arms wide while running, tucked in while sliding - close to the body and slightly forward, the way
+             someone drops into a slide. The wide elbows stay in the run, which is what the owner approved. */
+          aimBone(sb.LA, [-.16, -.94, -.30], sb.sLA); aimBone(sb.RA, [.16, -.94, -.30], sb.sRA);
+          aimBone(sb.LFA, [-.12, -.90, -.42], sb.sLFA); aimBone(sb.RFA, [.12, -.90, -.42], sb.sRFA);
+          if (sb.NK) sb.NK.rotation.x = T.neck;
+          if (sb.H) { const hy = sb.H.getWorldPosition(_vHip).y; charLean.position.y += (T.hips - hy) * .5; }
+        } else charLean.position.y += (0 - charLean.position.y) * .35;
+        window.__slidePose = { pitch: +charLean.rotation.x.toFixed(3), drop: +charLean.position.y.toFixed(3), clipT: T.clipT }; }
     } else if (!window.__neonRunner && !S.over) { avatar.scale.y += (RIDER_SCALE * (sl ? .45 : 1) - avatar.scale.y) * .35; avatar.rotation.x += ((sl ? .5 : 0) - avatar.rotation.x) * .3; } /* the airborne tilt (-.15) made the rider read as flying; the body now keeps its standing lean in the air (main 4:16) */
-    bubble.visible = S.pu.shield > 0; bubble.material.color.set(S.boostT > 0 ? 0xffd01f : 0x3aa0ff); bubble.material.blending = THREE.AdditiveBlending; bubble.material.side = THREE.BackSide; bubble.material.opacity = S.boostT > 0 ? .1 : .05; /* main 6:13: the big grey disc around the rider was this sphere. It no longer draws for post-shield invulnerability and, when a shield is live, it is a faint additive rim, not a filled plate. */ /* main 6:07: the shield read as a big grey disc around the rider (low-alpha blue sphere blended normally over the orange road). Additive keeps it a glow, not a grey plate. */
+    bubble.visible = false; /* owner rule (main 05:52, review item 1): a power-up changes his colour, it never puts a halo, disc or sphere on him. The shield bubble is dead; the rim colour carries the state. */ bubble.material.color.set(S.boostT > 0 ? 0xffd01f : 0x3aa0ff); bubble.material.blending = THREE.AdditiveBlending; bubble.material.side = THREE.BackSide; bubble.material.opacity = S.boostT > 0 ? .1 : .05; /* main 6:13: the big grey disc around the rider was this sphere. It no longer draws for post-shield invulnerability and, when a shield is live, it is a faint additive rim, not a filled plate. */ /* main 6:07: the shield read as a big grey disc around the rider (low-alpha blue sphere blended normally over the orange road). Additive keeps it a glow, not a grey plate. */
     if (S.over) { body.rotation.x -= dt * 4; body.position.y += (0 - body.position.y) * .1; } else body.position.y = 0.028;
     placeCamera(0, dt); placeBanner();
   }
@@ -1870,7 +1993,11 @@ composer.addPass(bloomPass);
         x = pow(x, vec3(0.97));                                  /* a breath of lift; 0.90 in linear space washed the black road grey */
         float l = dot(x, vec3(0.2126, 0.7152, 0.0722));
         x = mix(vec3(l), x, 1.0 + 0.06 * uAmt);                  /* a little more colour in the neon */
-        vec2 q = vUv - 0.5; x *= 1.0 - 0.10 * uAmt * dot(q, q);  /* soft vignette */
+        /* main 06:14: the soft ellipse that survived every mesh and light was never an object - it is 8-bit banding. The deck sits
+           at 11..17 out of 255 and the lighting gradient across it is smooth, so the quantiser draws a contour ring around the
+           player, which reads as a dark oval. A 1/255 triangular dither breaks the contour without touching the picture. */
+        float n = fract(sin(dot(vUv, vec2(12.9898, 78.233))) * 43758.5453);
+        x += (n - 0.5) / 255.0;
         gl_FragColor = vec4(x, c.a); }` };
   composer.addPass(new ShaderPass(GradeShader));
 }
@@ -2002,12 +2129,12 @@ const LVSTART = [0, 1000, 2500, 5000, 8000, 12000];
 const T = {
   ar: { loading: 'جارٍ التحميل…', sub: 'V6 · دائرة صناعية معلّقة', play: 'ابدأ', cont: 'كمّل', paused: 'متوقف', resume: 'متابعة', rm: 'تقليل الحركة', how: 'طريقة اللعب', settings: 'الإعدادات', credits: 'الشكر والتراخيص', privacy: 'الخصوصية', back: 'رجوع', best: 'أفضل', crash: 'خسرت', retry: 'مرة تانية', menu: 'القائمة الرئيسية',
     howT: 'اسحب يمين وشمال للتحويل بين المسارات.<br>اسحب لفوق للنط، ولتحت للانزلاق تحت العوائق.<br>اجمع العملات والـ power-ups: درع، مغناطيس، سرعة، دفعة.<br>العائق الأصفر والأحمر والبرتقالي والأزرق: دايما فيه مسار آمن.<br>الكيبورد: A D للتحويل، W أو Space للنط، S للانزلاق، P للإيقاف.',
-    credT: 'LOCKER RUN V6<br>تصميم وتنفيذ: فريق Locker.<br>كل الرسوم والصوت مولّدة بالكود (three.js وWeb Audio). مفيش أصول مسروقة ولا مأخوذة من لعبة تانية.<br>التراخيص: three.js تحت MIT، والنص الكامل في <a href="/LICENSES.md" target="_blank" rel="noopener">LICENSES.md</a>.', privT: 'اللعبة بتحفظ على جهازك بس: أفضل نتيجة، الرصيد، آخر مستوى وصلتله، الصوت واللغة. مفيش حساب ولا تتبع ولا إعلانات، ومفيش بيانات بتتبعت لأي حد.',
+    credT: 'LOCKER RUN V6<br>تصميم وتنفيذ: فريق Locker.<br>كل حاجة في اللعبة مرسومة بالكود (three.js وWeb Audio)، ما عدا شخصية اللاعب: مجسّم 3D بيتحمّل مع اللعبة.<br>التراخيص: three.js تحت MIT، والتفاصيل في <a href="LICENSES.md" target="_blank" rel="noopener">LICENSES.md</a>.', privT: 'اللعبة بتحفظ على جهازك بس: أفضل نتيجة، الرصيد، آخر مستوى وصلتله، الصوت واللغة. مفيش حساب ولا تتبع ولا إعلانات، ومفيش بيانات بتتبعت لأي حد.',
     sound: 'الصوت', rm: 'تقليل الحركة', lang: 'اللغة', on: 'شغّال', off: 'مقفول', reset: 'مسح التقدم المحفوظ', missions: 'المهام', reward: 'المكافأة', total: 'إجمالي الرصيد',
     m1: 'اجمع 40 عملة', m2: 'اوصل 1500 م', m3: 'اوصل المستوى 3', score: 'النتيجة', dist: 'المسافة', lvl: 'المستوى', coins: 'العملات' },
   en: { loading: 'Loading…', sub: 'V6 · Suspended Industrial Circuit', play: 'PLAY', cont: 'CONTINUE', paused: 'Paused', resume: 'Resume', rm: 'Reduce motion', how: 'How to Play', settings: 'Settings', credits: 'Credits', privacy: 'Privacy', back: 'Back', best: 'Best', crash: 'CRASH', retry: 'RETRY', menu: 'Main Menu',
     howT: 'Swipe left/right to change lanes.<br>Swipe up to jump, down to slide under bars.<br>Collect coins and power-ups: shield, magnet, speed, boost.<br>Yellow, red, orange and blue obstacles always leave a safe route.<br>Keyboard: A D lanes, W/Space jump, S slide, P pause.',
-    credT: 'LOCKER RUN V6<br>Design and build: the Locker team.<br>All visuals and audio are generated in code (three.js, Web Audio). No third-party or borrowed game assets.<br>Licenses: three.js under MIT, full text in <a href="/LICENSES.md" target="_blank" rel="noopener">LICENSES.md</a>.', privT: 'The game only saves to this device: best score, wallet, highest level reached, sound and language. No account, no tracking, no ads, nothing is sent anywhere.',
+    credT: 'LOCKER RUN V6<br>Design and build: the Locker team.<br>Everything in the game is drawn in code (three.js, Web Audio) except the player character, which is a 3D model file loaded with the game.<br>Licenses: three.js under MIT, details in <a href="LICENSES.md" target="_blank" rel="noopener">LICENSES.md</a>.', privT: 'The game only saves to this device: best score, wallet, highest level reached, sound and language. No account, no tracking, no ads, nothing is sent anywhere.',
     sound: 'Sound', rm: 'Reduce motion', lang: 'Language', on: 'ON', off: 'OFF', reset: 'Reset saved progress', missions: 'Missions', reward: 'Reward', total: 'Wallet',
     m1: 'Collect 40 coins', m2: 'Reach 1500 m', m3: 'Reach level 3', score: 'Score', dist: 'Distance', lvl: 'Level', coins: 'Coins' } };
 let lang = localStorage.getItem('lr6lang') || 'ar';

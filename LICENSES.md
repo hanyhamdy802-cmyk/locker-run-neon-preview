@@ -1,11 +1,19 @@
 # LOCKER RUN V6 — third-party licenses
 
-This file lists every external library that ends up in the shipped build (`dist/`), plus the tools
-used to build and test it (which are not shipped). Everything else in the game — geometry, textures,
-sky, UI, sound and music — is generated in code at runtime. No image, model, font or audio file is
-shipped, and no asset from another game is used.
+This file lists what is shipped with the game and the licence each part carries, plus the tools used
+to build and test it (which are not shipped). Everything drawn in the game — geometry, textures, sky,
+UI, sound and music — is generated in code at runtime. The one exception is the player character: a 3D
+model file, `models/player.glb`, which is loaded at runtime. No image, font or audio file is shipped,
+and no asset from another game is used.
 
 ## Shipped in the build
+
+### models/player.glb — player character model
+
+A 3D character model file, 4,980,932 bytes (character build19), loaded at runtime as the player's
+body. It carries two animation clips, `Run` and `Sprint`. It is the only binary asset the game ships;
+every other shape and surface is generated in code. The model's own licensing is being settled
+separately and is not covered by the three.js notice below.
 
 ### three.js 0.187.0 — MIT
 

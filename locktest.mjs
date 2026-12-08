@@ -1,0 +1,27 @@
+import puppeteer from 'puppeteer-core';
+import fs from 'fs';
+const b=await puppeteer.connect({browserURL:'http://127.0.0.1:9222',defaultViewport:null,protocolTimeout:250000});
+const pg=await b.newPage();
+await pg.setCacheEnabled(false);
+await pg.goto('https://hanyhamdy802-cmyk.github.io/locker-run-neon-preview/index.html?cb='+Date.now(),{waitUntil:'load',timeout:60000});
+await pg.evaluate(()=>{try{window.__startLevel(1);}catch(e){}});
+await pg.waitForFunction(()=>window.__avatar&&window.__avatar.ready,{timeout:60000,polling:500}).catch(()=>{});
+await new Promise(r=>setTimeout(r,2500));
+const res=await pg.evaluate(()=>{
+  const g=window.__g,S=g.S,comp=window.__dbg.composer,c=window.__dbg.renderer.domElement,R=window.__dbg.renderer;
+  window.__startLevel(1);S.paused=true;
+  comp.passes[0].camera.aspect=412/915;comp.passes[0].camera.updateProjectionMatrix();
+  R.setPixelRatio(1);R.setSize(412,915,false);comp.setSize(412,915);
+  const step=(n)=>{ for(let i=0;i<n;i++){ S.paused=false;S.invul=1e9; g.upd(1/60); S.paused=true; } };
+  let guard=0; while(guard++<600 && S.s<70) step(4);
+  const named=[]; g.scene.traverse(o=>{ const m=o.material; if(!m) return; const img=m.map&&m.map.image; if(img&&img.width===512&&img.height===160) named.push(o); });
+  const shot1=(()=>{ window.__silhouetteMask(); comp.render(); return c.toDataURL('image/jpeg',0.92); })();
+  named.forEach(o=>o.visible=false);
+  const shot2=(()=>{ window.__silhouetteMask(); comp.render(); return c.toDataURL('image/jpeg',0.92); })();
+  named.forEach(o=>o.visible=true);
+  return {s:Math.round(S.s), n:named.length, shot1, shot2};
+});
+fs.writeFileSync('/downloads/shots/lock-with.jpg',Buffer.from(res.shot1.split(',')[1],'base64'));
+fs.writeFileSync('/downloads/shots/lock-without.jpg',Buffer.from(res.shot2.split(',')[1],'base64'));
+console.log('s='+res.s,'sign meshes hidden='+res.n);
+b.disconnect();process.exit(0);
