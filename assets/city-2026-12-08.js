@@ -122,10 +122,34 @@
         if (!on) { x.fillStyle = 'rgba(6,10,20,0.85)'; x.fillRect(i * cw + (cw - ww) / 2, j * ch + (ch - wh) / 2, ww, wh); continue; }
         var warm = r() < 0.80;
         var col = warm ? CFG.windowWarm : CFG.windowCool;
-        var k = 0.54 + r() * 0.42;
+        var k = 0.56 + r() * 0.38;
         x.fillStyle = css(mix(o.base, col, 0.72), k);
         x.fillRect(i * cw + (cw - ww) / 2, j * ch + (ch - wh) / 2, ww, wh);
         if (r() < 0.18) { x.fillStyle = 'rgba(255,255,255,0.06)'; x.fillRect(i * cw + (cw - ww) / 2, j * ch + (ch - wh) / 2, ww, wh * 0.3); }
+      }
+    }
+    // vertical neon bands, painted into the facade so they are part of the face and cannot be
+    // out-scattered by bloom at distance. They are painted white and coloured by the building's
+    // own tint, so every tower's bands belong to that tower.
+    var nb = o.bands === undefined ? 2 : o.bands;
+    for (var b = 0; b < nb; b++) {
+      var bw = Math.max(2, Math.round(W * (0.017 + r() * 0.012)));
+      var bx = Math.round(W * (0.14 + 0.72 * ((b + 0.5) / nb)) + (r() - 0.5) * 8) - bw / 2;
+      var bc = o.bandCol || [0.55, 0.92, 1.0];
+      var rgb = Math.round(bc[0] * 255) + ',' + Math.round(bc[1] * 255) + ',' + Math.round(bc[2] * 255);
+      var gb = x.createLinearGradient(0, 0, 0, H);
+      gb.addColorStop(0.00, 'rgba(' + rgb + ',0.22)');
+      gb.addColorStop(0.06, 'rgba(' + rgb + ',0.72)');
+      gb.addColorStop(0.88, 'rgba(' + rgb + ',0.60)');
+      gb.addColorStop(1.00, 'rgba(' + rgb + ',0.20)');
+      // halo either side, then the band itself
+      x.fillStyle = 'rgba(' + rgb + ',0.10)';
+      x.fillRect(bx - bw * 1.6, 0, bw * 4.2, H);
+      x.fillStyle = gb;
+      x.fillRect(bx, 0, bw, H);
+      // a few darker breaks so the band reads as a light behind panes, not a stripe of paint
+      for (var q = 0; q < o.rows; q += 1) {
+        if (r() < 0.30) { x.fillStyle = 'rgba(6,10,20,0.55)'; x.fillRect(bx, q * H / o.rows, bw, 1.5); }
       }
     }
     // haze wash: the further the band, the more the whole facade sits in the air
@@ -211,7 +235,7 @@
   }
 
   function facadeMat(tex, tint, noFog) {
-    var m = new T.MeshBasicMaterial({ map: tex, fog: !noFog, toneMapped: true });
+    var m = new T.MeshBasicMaterial({ map: tex, fog: !noFog, toneMapped: false });
     m.color.setRGB(tint[0], tint[1], tint[2]);
     return m;
   }
@@ -496,11 +520,11 @@
     var base = [0.026, 0.034, 0.058];
     var geo = new T.BoxGeometry(1, 1, 1);
 
-    var texNear = facadeTex({ seed: 3, base: base, cols: 18, rows: 14, lit: 0.46, haze: 0, hazeCol: hazeCol, floorLit: 0.12 });
-    var texNearTall = facadeTex({ seed: 5, base: base, cols: 18, rows: 30, lit: 0.40, haze: 0, hazeCol: hazeCol, floorLit: 0.09 });
-    var texMid = facadeTex({ seed: 9, base: mix(base, hazeCol, 0.24), cols: 18, rows: 20, lit: 0.38, haze: 0.12, hazeCol: hazeCol });
-    var texMidTall = facadeTex({ seed: 13, base: mix(base, hazeCol, 0.24), cols: 18, rows: 34, lit: 0.34, haze: 0.14, hazeCol: hazeCol });
-    var texFar = facadeTex({ seed: 21, base: mix(base, hazeCol, 0.58), cols: 20, rows: 34, lit: 0.44, haze: 0.42, hazeCol: hazeCol });
+    var texNear = facadeTex({ seed: 3, base: base, cols: 18, rows: 14, lit: 0.46, haze: 0, hazeCol: hazeCol, floorLit: 0.12, bands: 3, bandCol: [0.30, 0.92, 1.00] });
+    var texNearTall = facadeTex({ seed: 5, base: base, cols: 18, rows: 30, lit: 0.40, haze: 0, hazeCol: hazeCol, floorLit: 0.09, bands: 2, bandCol: [1.00, 0.42, 0.78] });
+    var texMid = facadeTex({ seed: 9, base: mix(base, hazeCol, 0.24), cols: 18, rows: 20, lit: 0.38, haze: 0.12, hazeCol: hazeCol, bands: 2, bandCol: [0.82, 0.46, 1.00] });
+    var texMidTall = facadeTex({ seed: 13, base: mix(base, hazeCol, 0.24), cols: 18, rows: 34, lit: 0.34, haze: 0.14, hazeCol: hazeCol, bands: 2, bandCol: [0.34, 0.86, 1.00] });
+    var texFar = facadeTex({ seed: 21, base: mix(base, hazeCol, 0.58), cols: 20, rows: 34, lit: 0.44, haze: 0.42, hazeCol: hazeCol, bands: 1, bandCol: [0.70, 0.88, 1.00] });
 
     makeSet('nearLow', geo, facadeMat(texNear, [1.0, 1.0, 1.0]), 28);
     makeSet('nearTall', geo, facadeMat(texNearTall, [1.0, 1.0, 1.0]), 10);
