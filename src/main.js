@@ -190,7 +190,6 @@ function swapCity(l) {
      city module built - vertex-coloured facades lit by the hemisphere light. The level city keeps its silhouette and the
      props that ride in the same merged mesh (poles, gantries, signs), but its facades go dark, so the lit city in frame is
      the module's. Done here, on the level city, not in the module. */
-  c.group.traverse(o => { const m = o.material; if (m && m.isMeshLambertMaterial) { m.color.setHex(0x14161c); if (m.emissive) m.emissive.setHex(0x000000); m.needsUpdate = true; } });
   /* Our own sky stays: it is the tuned one, and the module sky spheres are 1400 across against a 900 far plane,
      which is why they came out black. Any module sky is hidden and our sky takes the module's horizon, mid and sun
      direction, so each level still reads as its own place. */
@@ -426,7 +425,7 @@ function sample(s) {
 // ---------- chunk meshes
 const chunks = []; let builtTo = 0; const world = new THREE.Group(); scene.add(world);
 const coinGeo = (() => { const R = .33, T = .07; /* main 12:20: 66 cm across (was 52) - it has to read as a medallion at the rider's distance, not a dot */
-  const parts = [new THREE.CylinderGeometry(R, R, T, 18), new THREE.TorusGeometry(R, .022, 6, 18)];
+  const parts = [new THREE.CylinderGeometry(R, R, T, 18)]; /* main 12:46: the rim torus is gone - it drew the bright ring on the face and cut across the letter */
   /* main 12:33: the two raised rings at .9 R are gone. Each one caught the rim light as a bright band with a dark band beside it,
      so the face read as concentric rings - the donut - no matter what was painted on it. The face is flat now: one gold disc with
      the L painted on it, and only the outer torus for an edge. */
@@ -444,9 +443,9 @@ const coinFaceTex = (() => { const c = document.createElement('canvas'); c.width
      rider's distance. */
   const rg = g.createRadialGradient(52, 46, 6, 64, 64, 64); rg.addColorStop(0, '#ffd76a'); rg.addColorStop(.6, '#f2b53c'); rg.addColorStop(1, '#d99512');
   g.fillStyle = rg; g.beginPath(); g.arc(64, 64, 64, 0, 7); g.fill();
-  g.fillStyle = '#4a2a03';
-  g.fillRect(38, 24, 30, 80);
-  g.fillRect(38, 76, 54, 28);
+  g.fillStyle = '#2a1a02';   /* main 12:46: a real L, bold, filling most of the disc */
+  g.fillRect(32, 18, 34, 92);
+  g.fillRect(32, 78, 70, 32);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
 const coinMat = new THREE.MeshStandardMaterial({ color: 0x8a6a20, emissive: 0xffd24a, emissiveMap: coinFaceTex, emissiveIntensity: .8, metalness: .55, roughness: .3 }); /* main 12:36: at 1.3 the face clipped to a white blob through the bloom pass - the coin has to stay gold */ /* 1.7 threw a halo big enough to sit over the rider's head; the coin itself is bigger now (R .26) so it reads without that */ /* one sharp highlight on the rim instead of a flat glowing disc */
 

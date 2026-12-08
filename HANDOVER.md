@@ -784,3 +784,14 @@ City branch lands separately: do not touch the city.
 - Coin face mapping PROVEN: face-c0.jpg at 1.1 m shows the gold disc and the dark L on it. The L is small and the rim
   torus draws a bar across the face - bold the L, drop or thin the rim torus next run.
 - Magnet horseshoe, cars, white strip, rain, pickup kinds: not started.
+
+## 12:48 - slabs confirmed as the module's; coin bold L, rim torus gone
+- Slab check, numeric, same crop (120,20)-(320,300) at 330: with the module 15.8/19.4/30.7, with window.LOCKER_CITY.remove()
+  37.5/38.7/91.6. The region IS the module's near facades (low-res window texture magnified at ~5 m). Main is raising the
+  texture resolution with the city agent. Closed on this side. The level-city Lambert darkening was reverted - it changed
+  nothing and it was unreviewed.
+- Coin: rim torus removed entirely (it drew the ring and cut across the letter); face is a bold dark L on the gold disc
+  (stem 32..66 x 18..110, foot 32..102 x 78..110 on the 128 texture). face-c0 proves it reaches the pixels at 1.1 m.
+- OPEN: at 11 m the coin is edge-on most of the time (coin4-zoom) because the coins spin, so the face - and the L - only
+  shows for part of the cycle. Options: stop the spin, slow it, or hold the face toward the camera. Needs Main's pick.
+- Still not started: magnet horseshoe (torus .38/.14 -> partial torus + two pole tips), cars, white strip, rain, pickups.
