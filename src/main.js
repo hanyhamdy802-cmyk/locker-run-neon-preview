@@ -345,7 +345,7 @@ function pickSegment() {
   if (g.pT) { if (g.pos.y > 120) g.pT = -Math.abs(g.pT); else if (g.pos.y < -20) g.pT = Math.abs(g.pT); }
   g.intense = ['esse', 'ramp', 'sweeper', 'spiral'].includes(g.kind); g.prevKind = g.kind;
 }
-let grid = new Map(), rejects = 0, rejectFails = 0, failCases = [], lastLoop = null, joints = []; const CELL = 8, MINSEP = 8, CLR = 8, OBS_H = 2.2, VCLR = CLR + OBS_H, SEED_STRIDE = 1000003, MAX_RETRY = 8; /* clearance 8 m (locked) plus obstacle envelope: tallest obstacle 1.8 m (wall) / bar 2.2 m, movers sweep sideways inside the road footprint (< 6 m from the centreline), so the guard keeps 8 m clear of the OBSTACLE TOP = 10.2 m between road centrelines */ let strictGuard = false, lateFallbacks = 0;
+let grid = new Map(), rejects = 0, rejectFails = 0, failCases = [], lastLoop = null, joints = []; const CELL = 8, MINSEP = 8, CLR = 8, OBS_H = 2.2, VCLR = CLR + OBS_H, SEED_STRIDE = 1000003, MAX_RETRY = 8; /* clearance 8 m (locked) plus obstacle envelope: tallest obstacle 1.8 m (wall) / bar 2.2 m, movers sweep sideways inside the road footprint (< 6 m from the centreline), so the guard keeps 8 m clear of the OBSTACLE TOP = 10.2 m between road centrelines */ let strictGuard = false, lateFallbacks = 0, lastBarS = null; const barLastOfChunk = new Map();
 const BANK_MAX = 10.9 * Math.PI / 180;
 const gkey = (x, y, z) => x + ',' + y + ',' + z;
 function gridAdd(p, i) { const k = gkey(Math.floor(p.x / CELL), Math.floor(p.y / CELL), Math.floor(p.z / CELL)); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(i); }
@@ -1076,6 +1076,26 @@ const coinLine = (ls0, s1, cnt, gap, ymod) => { const ls = Math.max(-1, Math.min
     for (const e of ents) if (!(e.type === 'coin' || e.type === 'pu') && e.lane === 0 && e.s < 60) { e.lane = -1; place(e, 0); gateStats.startLane = (gateStats.startLane || 0) + 1; }
     const near = ents.some(e => e.type !== 'coin' && e.type !== 'pu' && e.s >= 44 && e.s <= 56 && e.lane !== 0);
     if (!near) { const ov = OB.make(2, false); grp.add(ov.m); const e = { type: 'block', s: 50, lane: 1, h: ov.h, d: ov.d, m: ov.m, lethal: false }; /* scripted opening car: never the red twin */ ents.push(e); place(e, 0); gateStats.startBlock = (gateStats.startBlock || 0) + 1; }
+  }
+  /* 03:10 (main 03:00, the L5 972 m choke): BAR SPACING RULE, per level, derived from that level's own top speed.
+     A bar is answered by a slide (0.7 s) that cannot restart for 0.1 s, so one cycle is 0.8 s = 49.6 m at L5's 62 m/s.
+     Bars at 934/973/1014/1053 m were 39-41 m apart, i.e. 0.63 s, so the second bar always landed on the cooldown and no
+     input could clear two in a row. The rule: the next bar must not arrive before a full slide cycle at the level's top
+     speed, with 1.15 of margin (L5 57.0 m, L6 66.7 m, L4 47.4, L3 39.6, L2 32.7, L1 26.7). It DROPS the offending bar
+     rather than moving it - fewer obstacles is safe, and the bars that remain keep their shape, so a full-width bar is
+     never made dodgeable sideways and the slide is never shortened. lastBarS carries across chunks so the gap holds at
+     chunk boundaries; it is cleared at the start of a track (ci === 0). */
+  {
+    const cycle = GameConfig.slideDuration + GameConfig.slideCooldown, barGap = cycle * SPD[L][1] * 1.15;
+    lastBarS = ci > 0 && barLastOfChunk.has(ci - 1) ? barLastOfChunk.get(ci - 1) : null; /* per chunk index, not a running global: a chunk is rebuilt many times as the run advances, and a running global compared a bar with itself on every rebuild and dropped it */
+    const bars = ents.filter(e => e.type === 'bar').sort((a, b) => a.s - b.s);
+    for (const e of bars) {
+      if (lastBarS != null && e.s - lastBarS < barGap) { if (e.m && e.m.parent) e.m.parent.remove(e.m); e.dead = 1; gateStats.barGapDrop = (gateStats.barGapDrop || 0) + 1; continue; }
+      lastBarS = e.s;
+    }
+    for (let k = ents.length - 1; k >= 0; k--) if (ents[k].dead) ents.splice(k, 1);
+    barLastOfChunk.set(ci, lastBarS);
+    window.__barGap = barGap;
   }
   /* L1 lead-in: the very first thing the player meets must not be 140 m of empty road. If the first chunks produced no
      middle-lane obstacle between 70 and 118 m, one is placed at 95 m in the middle lane, so the opening reads as a game

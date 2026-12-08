@@ -39,7 +39,7 @@ for(const t of tasks){
     return {s:+S.s.toFixed(1),speed:+S.speed.toFixed(1),rate:+(window.__runRate||0).toFixed(2),level:S.level+1,proj:{x:cx,y:cy},roadBehind,roadFar,sky,feet,rimBox,edge,w,h};
   }, t);
   res.name=t.name; out.push(res); log('measured '+t.name+' s='+res.s+' spd='+res.speed+' rim='+res.rimBox.max+' road='+res.roadBehind.mean+' edge='+res.edge.join(','));
-  if(t.out){ await pg.screenshot({path:t.out}); log('shot '+t.out); }
+  if(t.out){ const durl=await pg.evaluate(()=>{ window.__frame(); return window.__g.renderer.domElement.toDataURL('image/png'); }); fs.writeFileSync(t.out, Buffer.from(durl.split(',')[1],'base64')); log('shot '+t.out); }
 }
 console.log('RESULTS '+JSON.stringify(out));
 await b.close(); srv.close(); process.exit(0);

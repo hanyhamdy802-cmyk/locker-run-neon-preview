@@ -291,3 +291,24 @@ ssh key, no gh login, and the vault's "GitHub token (locker push)" entry is writ
 shell. The predecessor pushed as the user's account, so the route exists but the credential does not reach a task
 agent. Either main provides a push route, or the built `dist/` has to be uploaded through the GitHub web UI in the
 cloud browser. Nothing was published from this run.
+
+## 03:13 - bar-spacing rule: implemented, partially proven, NOT finished
+
+`src/main.js`, chunk assembly, right after the start-gate block: a per-chunk pass that drops any `bar` arriving
+closer than `(slideDuration + slideCooldown) * SPD[level][1] * 1.15` to the previous bar (L1 26.7 m, L2 32.7,
+L3 39.6, L4 47.4, L5 57.0, L6 66.7). The gap is tracked per chunk index in `barLastOfChunk` - a running global was
+wrong, because a chunk is rebuilt many times as the run advances and the global compared a bar with itself and
+dropped it (that bug dropped every bar on L2 and L3 on the first attempt).
+
+Re-sweep with `bars.mjs` (boots once, sweeps via `__g.advance`, collects entity keys):
+- L5 8000-11500: 34 bars, min gap **66 m** against a 57.0 m rule, 26 bars dropped. PASSES.
+- L3 2500-5200: 17 bars, min gap **41 m** against a 47.4 m rule. STILL FAILS - so the pass is not the last thing
+  that touches the entity list. Bars added by the passes after it (the L1 lead-in and the conversion passes) bypass
+  it, and a chunk rebuilt after its successor was built can shift the boundary bar. The fix is to run the same pass
+  once at the end of chunk assembly, or over all live entities in `ensureTrack`, not mid-assembly.
+- L2 did not get measured in that run (the sweep window ended).
+
+Also NOT implemented: main's later instruction to express the same distance for obstacle sequences (a lane obstacle
+followed by a full-width bar) - the reviewer then cleared L1's two walls, so that half was dropped - and the damage
+model question (499 m ends the run with no heart deducted, 743 m costs one heart). Both are in main's order behind
+this rule.
