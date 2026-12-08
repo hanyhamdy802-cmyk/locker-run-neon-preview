@@ -38,6 +38,19 @@
     floorHalf: 62,
     floorStep: 14,
     hazeBlue: [0.09, 0.17, 0.29],
+    // one temperature per building, so the skyline is many materials rather than one
+    temp: [
+      [1.30, 1.04, 0.72],   // gold
+      [1.34, 0.96, 0.58],   // amber
+      [0.70, 0.98, 1.16],   // cyan
+      [0.86, 1.00, 1.12],   // ice
+      [1.04, 0.86, 1.22],   // violet
+      [1.24, 0.82, 1.10],   // magenta
+      [1.00, 1.00, 1.00],   // neutral
+      [1.10, 1.02, 0.94]    // warm white
+    ],
+    tempW: [0.20, 0.18, 0.17, 0.14, 0.11, 0.09, 0.06, 0.05],
+    crownW: [0.34, 0.10, 0.14, 0.06, 0.08, 0.20, 0.04, 0.04],
     neon: [
       [0.24, 0.90, 1.00],   // cyan
       [1.00, 0.52, 0.16],   // orange
@@ -68,6 +81,13 @@
       t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
+  }
+  function pick(r, weights) {
+    var t = 0, i;
+    for (i = 0; i < weights.length; i++) t += weights[i];
+    var x = r() * t;
+    for (i = 0; i < weights.length; i++) { x -= weights[i]; if (x <= 0) return i; }
+    return weights.length - 1;
   }
   function mix(a, b, k) { return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; }
   function css(c, k) {
@@ -100,12 +120,12 @@
       for (var i = 0; i < o.cols; i++) {
         var on = floorLit ? r() < 0.9 : r() < o.lit;
         if (!on) { x.fillStyle = 'rgba(6,10,20,0.85)'; x.fillRect(i * cw + (cw - ww) / 2, j * ch + (ch - wh) / 2, ww, wh); continue; }
-        var warm = r() < 0.62;
+        var warm = r() < 0.80;
         var col = warm ? CFG.windowWarm : CFG.windowCool;
-        var k = 0.46 + r() * 0.44;
+        var k = 0.54 + r() * 0.42;
         x.fillStyle = css(mix(o.base, col, 0.72), k);
         x.fillRect(i * cw + (cw - ww) / 2, j * ch + (ch - wh) / 2, ww, wh);
-        if (r() < 0.18) { x.fillStyle = 'rgba(255,255,255,0.16)'; x.fillRect(i * cw + (cw - ww) / 2, j * ch + (ch - wh) / 2, ww, wh * 0.3); }
+        if (r() < 0.18) { x.fillStyle = 'rgba(255,255,255,0.06)'; x.fillRect(i * cw + (cw - ww) / 2, j * ch + (ch - wh) / 2, ww, wh * 0.3); }
       }
     }
     // haze wash: the further the band, the more the whole facade sits in the air
@@ -183,6 +203,7 @@
     m.name = 'city-' + name;
     m.frustumCulled = false;
     m.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(count * 3), 3);
     m.count = count;
     root.add(m);
     inst[name] = { mesh: m, items: [], n: count };
@@ -245,7 +266,12 @@
         d: 11 + r() * 16,
         h: h,
         yaw: (r() - 0.5) * 0.25,
-        tint: band === 'far' ? [0.85 + r() * 0.3, 0.88 + r() * 0.25, 0.95 + r() * 0.2] : [0.82 + r() * 0.34, 0.84 + r() * 0.3, 0.9 + r() * 0.26],
+        tint: (function () {
+          var t = CFG.temp[pick(r, CFG.tempW)];
+          var j = 1.02 + r() * 0.14;
+          t = [t[0] * j, t[1] * j, t[2] * j];
+          return band === 'far' ? mix(t, [0.92, 0.96, 1.06], 0.45) : t;
+        })(),
         span: span, band: band, cfg: cfg
       };
       set.items.push(it);
@@ -261,7 +287,7 @@
     var set = inst.strips;
     set.items.length = 0;
     var i = 0;
-    var near = inst.nearLow.items.concat(inst.nearTall.items);
+    var near = inst.nearLow.items.concat(inst.nearTall.items).concat(inst.midTall.items);
     for (var k = 0; k < near.length && i < count; k++) {
       var b = near[k];
       if (r() > CFG.stripChance) continue;
@@ -270,10 +296,10 @@
       for (var j = 0; j < strips && i < count; j++, i++) {
         var it = {
           host: b, j: j,
-          side: b.side, setBack: b.setBack, h: b.h, w: 1.6, d: 1.1,
+          side: b.side, setBack: b.setBack, h: b.h, w: 3.0, d: 1.3,
           yaw: b.yaw + (j ? 0.42 : 0),
           frac: 0.86 + r() * 0.14, lift: 0.03 + r() * 0.06,
-          tint: [col[0] * 2.0, col[1] * 2.0, col[2] * 2.0]
+          tint: [col[0] * 2.4, col[1] * 2.4, col[2] * 2.4]
         };
         set.items.push(it);
         placeStrip(i, it);
@@ -311,7 +337,9 @@
       var b = pool[k];
       if (r() < 0.35) continue;
       var col = CFG.neon[(r() * CFG.neon.length) | 0];
-      var it = { host: b, tint: [col[0] * 2.1, col[1] * 2.1, col[2] * 2.1] };
+      var cw = pick(r, CFG.crownW);
+      var cc = cw === 0 ? [1.0, 0.62, 0.16] : (cw === 1 ? [1.0, 0.52, 0.16] : (cw === 5 ? [1.0, 0.35, 0.72] : (cw === 2 ? [0.24, 0.90, 1.0] : col)));
+      var it = { host: b, tint: [cc[0] * 2.1, cc[1] * 2.1, cc[2] * 2.1] };
       set.items.push(it);
       placeCrown(i++, it);
     }
