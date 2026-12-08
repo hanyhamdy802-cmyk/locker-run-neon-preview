@@ -53,8 +53,8 @@
   var T = null, G = null, DBG = null, SCENE = null, CAM = null, CITYROOT = null, SKY = null;
   var root = null, floorMesh = null, mist = [], billboards = [], signs = [];
   var inst = {}, stripMesh = null;
-  var hidden = [];
-  var built = false, ready = false, lastS = -1, lastRebase = -1;
+  var hidden = [], dimMats = {};
+  var built = false, ready = false, lastS = -1, lastRebase = -1, lastCityStamp = '';
   var S = null;
   var V3 = null, M4 = null, Q = null, V = null, COL = null;
   var stats = { draws: 0, instances: 0, tris: 0 };
@@ -94,7 +94,7 @@
     }
     // window grid
     var cw = W / o.cols, ch = H / o.rows;
-    var ww = cw * (o.winW || 0.62), wh = ch * (o.winH || 0.52);
+    var ww = cw * (o.winW || 0.56), wh = ch * (o.winH || 0.46);
     for (var j = 0; j < o.rows; j++) {
       var floorLit = r() < (o.floorLit || 0.06);
       for (var i = 0; i < o.cols; i++) {
@@ -102,10 +102,10 @@
         if (!on) { x.fillStyle = 'rgba(6,10,20,0.85)'; x.fillRect(i * cw + (cw - ww) / 2, j * ch + (ch - wh) / 2, ww, wh); continue; }
         var warm = r() < 0.62;
         var col = warm ? CFG.windowWarm : CFG.windowCool;
-        var k = 0.42 + r() * 0.62;
+        var k = 0.46 + r() * 0.44;
         x.fillStyle = css(mix(o.base, col, 0.72), k);
         x.fillRect(i * cw + (cw - ww) / 2, j * ch + (ch - wh) / 2, ww, wh);
-        if (r() < 0.18) { x.fillStyle = 'rgba(255,255,255,0.45)'; x.fillRect(i * cw + (cw - ww) / 2, j * ch + (ch - wh) / 2, ww, wh * 0.3); }
+        if (r() < 0.18) { x.fillStyle = 'rgba(255,255,255,0.16)'; x.fillRect(i * cw + (cw - ww) / 2, j * ch + (ch - wh) / 2, ww, wh * 0.3); }
       }
     }
     // haze wash: the further the band, the more the whole facade sits in the air
@@ -266,14 +266,14 @@
       var b = near[k];
       if (r() > CFG.stripChance) continue;
       var col = CFG.neon[(r() * CFG.neon.length) | 0];
-      var strips = r() < 0.55 ? 2 : 1;
+      var strips = r() < 0.55 ? 3 : 2;
       for (var j = 0; j < strips && i < count; j++, i++) {
         var it = {
           host: b, j: j,
-          side: b.side, setBack: b.setBack, h: b.h, w: 0.95, d: 0.95,
+          side: b.side, setBack: b.setBack, h: b.h, w: 1.6, d: 1.1,
           yaw: b.yaw + (j ? 0.42 : 0),
-          frac: 0.55 + r() * 0.45, lift: 0.06 + r() * 0.12,
-          tint: [col[0] * 1.5, col[1] * 1.5, col[2] * 1.5]
+          frac: 0.86 + r() * 0.14, lift: 0.03 + r() * 0.06,
+          tint: [col[0] * 2.0, col[1] * 2.0, col[2] * 2.0]
         };
         set.items.push(it);
         placeStrip(i, it);
@@ -305,13 +305,13 @@
   function buildCrowns(r) {
     var set = inst.crowns;
     set.items.length = 0;
-    var pool = inst.farTall.items.concat(inst.midTall.items);
+    var pool = inst.farTall.items.concat(inst.midTall.items).concat(inst.nearTall.items);
     var i = 0;
     for (var k = 0; k < pool.length && i < set.n; k++) {
       var b = pool[k];
       if (r() < 0.35) continue;
       var col = CFG.neon[(r() * CFG.neon.length) | 0];
-      var it = { host: b, tint: [col[0] * 1.4, col[1] * 1.4, col[2] * 1.4] };
+      var it = { host: b, tint: [col[0] * 2.1, col[1] * 2.1, col[2] * 2.1] };
       set.items.push(it);
       placeCrown(i++, it);
     }
@@ -468,11 +468,11 @@
     var base = [0.026, 0.034, 0.058];
     var geo = new T.BoxGeometry(1, 1, 1);
 
-    var texNear = facadeTex({ seed: 3, base: base, cols: 12, rows: 9, lit: 0.3, haze: 0, hazeCol: hazeCol, floorLit: 0.07 });
-    var texNearTall = facadeTex({ seed: 5, base: base, cols: 12, rows: 22, lit: 0.26, haze: 0, hazeCol: hazeCol, floorLit: 0.05 });
-    var texMid = facadeTex({ seed: 9, base: mix(base, hazeCol, 0.24), cols: 14, rows: 16, lit: 0.28, haze: 0.12, hazeCol: hazeCol });
-    var texMidTall = facadeTex({ seed: 13, base: mix(base, hazeCol, 0.24), cols: 14, rows: 28, lit: 0.24, haze: 0.14, hazeCol: hazeCol });
-    var texFar = facadeTex({ seed: 21, base: mix(base, hazeCol, 0.58), cols: 16, rows: 28, lit: 0.34, haze: 0.42, hazeCol: hazeCol });
+    var texNear = facadeTex({ seed: 3, base: base, cols: 18, rows: 14, lit: 0.46, haze: 0, hazeCol: hazeCol, floorLit: 0.12 });
+    var texNearTall = facadeTex({ seed: 5, base: base, cols: 18, rows: 30, lit: 0.40, haze: 0, hazeCol: hazeCol, floorLit: 0.09 });
+    var texMid = facadeTex({ seed: 9, base: mix(base, hazeCol, 0.24), cols: 18, rows: 20, lit: 0.38, haze: 0.12, hazeCol: hazeCol });
+    var texMidTall = facadeTex({ seed: 13, base: mix(base, hazeCol, 0.24), cols: 18, rows: 34, lit: 0.34, haze: 0.14, hazeCol: hazeCol });
+    var texFar = facadeTex({ seed: 21, base: mix(base, hazeCol, 0.58), cols: 20, rows: 34, lit: 0.44, haze: 0.42, hazeCol: hazeCol });
 
     makeSet('nearLow', geo, facadeMat(texNear, [1.0, 1.0, 1.0]), 28);
     makeSet('nearTall', geo, facadeMat(texNearTall, [1.0, 1.0, 1.0]), 10);
@@ -567,6 +567,10 @@
     var s = S.s;
     if (Math.abs(s - lastS) > 6) { lastS = s; recycle(s); }
     if (G && G.rebases && G.rebases() !== lastRebase) { lastRebase = G.rebases(); recycle(s); }
+    if (CITYROOT) {
+      var stamp = CITYROOT.children.length + ':' + (CITYROOT.children[0] ? CITYROOT.children[0].uuid : '');
+      if (stamp !== lastCityStamp) { lastCityStamp = stamp; dimLevelCity(); hideBrandBoards(); }
+    }
   }
 
   // ---------------------------------------------------------------- hide / show the level city
@@ -574,30 +578,51 @@
   // stays its own place. It is pushed down to a silhouette instead of being removed: the
   // batch shares one material per mesh, so darkening the material darkens buildings and props
   // together, and the lit city the player reads is this module's.
+  // Which level-city surface reads as a glowing slab: an unlit or lightly lit white/grey
+  // one. Saturated neon has a channel near zero and the road surfaces are dark, so both are
+  // left alone, and so is anything this module owns.
+  function dimTarget(m) {
+    if (!m || m.isShaderMaterial) return false;
+    if (m.map && m.map.name === 'cityOwn') return false;
+    var c = m.color;
+    if (!c) return false;
+    return Math.min(c.r, c.g, c.b) >= 0.34;
+  }
+
+  function ownTree(o) {
+    var p = o;
+    while (p) { if (p === root) return true; p = p.parent; }
+    return false;
+  }
+
   function dimLevelCity() {
-    if (!CITYROOT) return;
-    CITYROOT.children.forEach(function (grp) {
-      grp.traverse(function (o) {
-        if (!o.isMesh || o.userData.__cityDim) return;
-        var m = o.material;
-        if (!m || m.isShaderMaterial) return;           // sea and sky stay
-        if (m.map && m.map.name === 'cityOwn') return;   // never our own
-        o.userData.__cityDim = true;
-        o.userData.__cityWasColour = m.color ? m.color.clone() : null;
-        o.userData.__cityWasEmissive = m.emissive ? m.emissive.clone() : null;
-        if (m.color) m.color.multiplyScalar(CFG.levelDim);
-        if (m.emissive) m.emissive.multiplyScalar(CFG.levelDim * 0.35);
-        hidden.push(o);
-      });
+    if (!SCENE) return;
+    var n = 0;
+    SCENE.traverse(function (o) {
+      if (!o.isMesh || o.userData.__cityDim) return;
+      var m = o.material;
+      if (!dimTarget(m)) return;
+      if (ownTree(o)) return;
+      o.userData.__cityDim = true;
+      hidden.push(o);
+      var key = m.uuid;
+      if (dimMats[key]) return;                     // one material, dimmed once
+      dimMats[key] = { m: m, col: m.color.clone(), emi: m.emissive ? m.emissive.clone() : null };
+      m.color.multiplyScalar(CFG.levelDim);
+      if (m.emissive) m.emissive.multiplyScalar(CFG.levelDim * 0.35);
+      n++;
     });
+    if (n) console.log('[city] dimmed ' + n + ' level-city materials');
   }
 
   function restoreLevelCity() {
-    hidden.forEach(function (o) {
-      if (o.userData.__cityWasColour && o.material.color) o.material.color.copy(o.userData.__cityWasColour);
-      if (o.userData.__cityWasEmissive && o.material.emissive) o.material.emissive.copy(o.userData.__cityWasEmissive);
-      o.userData.__cityDim = false;
-    });
+    for (var k in dimMats) {
+      var d = dimMats[k];
+      if (d.m.color) d.m.color.copy(d.col);
+      if (d.emi && d.m.emissive) d.m.emissive.copy(d.emi);
+    }
+    dimMats = {};
+    hidden.forEach(function (o) { o.userData.__cityDim = false; });
     hidden.length = 0;
   }
 
