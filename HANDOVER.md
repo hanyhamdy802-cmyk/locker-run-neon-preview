@@ -961,3 +961,10 @@ OWED NEXT RUN: the pair census re-measure (34 identified pairs, count lethal 0 /
 - Known, not fixed per Main: the blown city facade is visible in live play on the right of frame.
 - Screenshots: /downloads/shots/ui-start.png, ui-play2.png, ui-pause.png, ui-settings.png, ui-sheet.jpg.
 - STILL OWED: the 15-20 s clip with a pair in it (CDP Page.startScreencast at 412x915, real chase camera with HUD, mux with ffmpeg). Everything else in the freeze list is done.
+
+## 14:40 — FINAL BUNDLE main-yEMzEluy.js (facade test reverted)
+- RULE, from Main: read the build line, not the exit code. A `npx vite build` that fails still lets the next command push the previous dist, so the bundle name never changes and the deploy looks fine. Check for `✓ built in` AND that the bundle hash changed before pushing. This cost a full review cycle on the cone stub.
+- Facade test result: at runtime, dimming 8 city-* textured toneMapped:false materials to .45 moved the right-hand live-play region from 20.7% white / mean 137.4 to 6.5% / 95.4. Deploying the facade tint at .45 moved it only to 19.3% / 133.8, so the facade sets are NOT the ones carrying the white mass. Reverted to the accepted tints.
+- Next step for the blowout: probe_facade.mjs method, one city-* set at a time, find the set that takes the region to ~6.5% white, then change that one.
+- Frozen state: bundle main-yEMzEluy.js (200 from Pages). Cone stub out (0 cones in 10,002 m). Pair rule 34/34 one lethal. Hit padding 12 cm. Every block spawn a car. HUD verified at s=384 and s=8202. Customer/admin pass clean. L6 covered by the independent pass.
+- STILL OWED: the 15-20 s clip with a pair in it (CDP Page.startScreencast at 412x915, real chase camera with HUD, mux with ffmpeg), and the blowout set hunt.

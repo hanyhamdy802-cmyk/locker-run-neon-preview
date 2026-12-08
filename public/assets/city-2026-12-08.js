@@ -236,8 +236,7 @@
 
   function facadeMat(tex, tint, noFog) {
     var m = new T.MeshBasicMaterial({ map: tex, fog: !noFog, toneMapped: false });
-    /* main 14:31: every facade tint was 1.0 or above, above the .78 bloom gate, so the far towers clipped to white slabs (city-farTall / city-farLow, MeshBasic, toneMapped:false). Clamped to .74 so the city sits under the gate instead of blooming. */
-    m.color.setRGB(Math.min(tint[0], .74), Math.min(tint[1], .74), Math.min(tint[2], .74));
+    m.color.setRGB(tint[0], tint[1], tint[2]);
     return m;
   }
 
