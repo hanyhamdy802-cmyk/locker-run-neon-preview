@@ -14,7 +14,7 @@ import { LV, SPD, NAMES, NAMES_AR, THEME } from './config/DifficultyTable.js';
 import { CameraConfig as CC } from './config/CameraConfig.js';
 import { GameConfig, PowerUpColors } from './config/GameConfig.js';
 import { buildNeonRunner } from './neon-runner.js';
-import { buildNeonCar, eraParams, CAR_NEON } from './neon-cars.js';
+import { buildNeonCar, eraParams, CAR_NEON, newCar, makeCarDeck } from './neon-cars.js';
 import { QualityProfiles } from './config/QualityProfiles.js';
 import { validateTrack } from './TrackValidator.js';
 import { validateObstacles, JUMP_CLEAR, coinHitsObstacle } from './ObstacleValidator.js';
@@ -345,7 +345,7 @@ const cylGeo = new THREE.CylinderGeometry(1, 1, 1, 6);
 const UP = new THREE.Vector3(0, 1, 0);
 function rod(a, b, r, mat) { const d = b.clone().sub(a), len = d.length(); const m = new THREE.Mesh(cylGeo, mat); m.scale.set(r, len, r); m.position.copy(a).addScaledVector(d, .5); m.quaternion.setFromUnitVectors(UP, d.normalize()); return m; }
 // ---------- track generation
-let pts, gen, rng, trackSeed = 0;
+let pts, gen, rng, trackSeed = 0, carDeck = makeCarDeck(1); /* main 13:2x: the seventy-shape deck; re-dealt from the track seed at the start of every run */
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function frameAt(pos, yaw, pitch, roll) {
   const cp = Math.cos(pitch), F = new THREE.Vector3(Math.sin(yaw) * cp, Math.sin(pitch), -Math.cos(yaw) * cp);
@@ -355,7 +355,7 @@ function frameAt(pos, yaw, pitch, roll) {
   return { p: pos.clone(), F, R, U, roll };
 }
 function resetTrack(seed) {
-  trackSeed = seed >>> 0; rng = mulberry(seed); lastKeptS = -1e9; lastLane = [-1e9, -1e9, -1e9]; lastObsS = -1e9; lastLockerS = -1e9; prevObsTail = []; prevChunkKeptS = -1e9; pts = []; grid = new Map(); rejects = 0; rejectFails = 0; failCases = []; lastLoop = null; joints = []; pendingExit = null; joints = [];
+  trackSeed = seed >>> 0; rng = mulberry(seed); carDeck = makeCarDeck(trackSeed); lastKeptS = -1e9; lastLane = [-1e9, -1e9, -1e9]; lastObsS = -1e9; lastLockerS = -1e9; prevObsTail = []; prevChunkKeptS = -1e9; pts = []; grid = new Map(); rejects = 0; rejectFails = 0; failCases = []; lastLoop = null; joints = []; pendingExit = null; joints = [];
   gen = { pos: new THREE.Vector3(0, 0, 0), yaw: 0, pitch: 0, roll: 0, k: 0, pt: 0, left: 30, kT: 0, pT: 0, kind: 'straight', n: 0 };
 }
 const lvlOf = () => levelAt(pts.length * DS);
@@ -769,7 +769,10 @@ const OB = (() => { const mk = (c, e = .42) => new THREE.MeshStandardMaterial({ 
    track's one-draw-per-decision stream. */
 const RED_P = s => .14 + .055 * levelAt(s); /* 14% at L1, 41% at L6 - the same odds the pattern branch always had */
 const hash01 = x => { const t = Math.sin(x * 12.9898 + 78.233) * 43758.5453; return t - Math.floor(t); };
-const carAt = (v, s, salt = 0) => OB.make(v, hash01(s * 1.7 + salt * 31.7) < RED_P(s));
+/* main 13:2x: every car in the road is now one of the seventy shapes, drawn from a shuffled deck that is re-dealt each run.
+   The shape comes from the deck and from nothing else - no chunk index, no lane, no level, no distance picks it - and the red
+   twin is still the distance hash, so colour carries all the danger and shape carries none. */
+const carAt = (s, salt = 0, red) => { const d = carDeck.next(); return newCar(THREE, d.fam, d.era, red === undefined ? hash01(s * 1.7 + salt * 31.7) < RED_P(s) : !!red); };
 let coinSeqGlobal = 0; /* module scope on purpose: a per-chunk counter resets every chunk and filters nothing */
 function buildChunk(ci) { const pg = [];
   const gants = [];
@@ -1005,22 +1008,22 @@ const coinLine = (ls0, s1, cnt, gap, ymod) => { const ls = Math.max(-1, Math.min
         let allow = (band === 0 && list.length > 1) ? [list[list.length - 1]] : list;
         if (allow.indexOf(pat) < 0) pat = allow[Math.floor(so * 7) % allow.length]; } if (typeof window !== 'undefined' && window.__kinds) window.__kinds.push({ lv: L, prog: +lvlProg(so).toFixed(3), pat }); /* probe only */ /* a level opens with one or two types and ends with all of them (main 5:16) */
       if (pat === 'pit') { /* every obstacle is a car (main 05:59, defect 2). The hole in the deck is gone: a low car sits in the lane and is jumped exactly as the hole was, and its height is under 1.45 m so the arc clears it. */
-        const ov = carAt((ci + lane + 2) % 6, so, 7); grp.add(ov.m); const e = { type: 'block', s: so, lane, h: ov.h, d: ov.d, m: ov.m, lethal: !!ov.m.userData.lethal }; ents.push(e); place(e, 0);
+        const ov = carAt(so, 7); grp.add(ov.m); const e = { type: 'block', s: so, lane, h: ov.h, d: ov.d, w: ov.w, m: ov.m, lethal: !!ov.m.userData.lethal }; ents.push(e); place(e, 0);
         coinLine(lane, so - 9, 4, 2.2);
       } else if (pat === 'block') {
-        const ov = OB.make((ci + lane + 1) % 6, rng() < redP); grp.add(ov.m); const e = { type: 'block', s: so, lane, h: ov.h, d: ov.d, m: ov.m, lethal: !!ov.m.userData.lethal }; ents.push(e); place(e, 0);
+        const rr = rng() < redP; const ov = hash01(so * 3.7 + 11.3) < .16 ? OB.make(1, false) : carAt(so, 1, rr); /* main 13:2x: the sign is never lethal - it is a fixed gate, not traffic, so it carries no red tell */ grp.add(ov.m); const e = { type: 'block', s: so, lane, h: ov.h, d: ov.d, w: ov.w, m: ov.m, lethal: !!ov.m.userData.lethal }; ents.push(e); place(e, 0);
         coinLine(lane === 1 ? 0 : lane + 1, so - 8, 5, 2.0);
       } else if (pat === 'bar' || pat === 'elec') { /* the slide gate is gone (main 05:59: every obstacle is a car, the gate included). A car cannot be ducked under, so both slide obstacles are jumpable cars now; the slide input stays for the yellow shatter, which is held for tomorrow. */
-        const ov = carAt((ci + lane + 4) % 6, so, 11); grp.add(ov.m); const e = { type: 'block', s: so, lane, h: ov.h, d: ov.d, m: ov.m, lethal: !!ov.m.userData.lethal }; ents.push(e); place(e, 0);
+        const ov = carAt(so, 11); grp.add(ov.m); const e = { type: 'block', s: so, lane, h: ov.h, d: ov.d, w: ov.w, m: ov.m, lethal: !!ov.m.userData.lethal }; ents.push(e); place(e, 0);
         coinLine(lane, so - 12, 5, 2.0);
       } else if (pat === 'wall') { /* the barrier wall became two cars in the two lanes he is not in: the same forced lane change, with real traffic instead of a purple slab */
-        for (let k = -1; k <= 1; k++) if (k !== lane) { const ov = carAt((ci + k + 5) % 6, so, 3 + k); grp.add(ov.m); const e = { type: 'block', s: so, lane: k, h: ov.h, d: ov.d, m: ov.m, lethal: !!ov.m.userData.lethal }; ents.push(e); place(e, 0); }
+        for (let k = -1; k <= 1; k++) if (k !== lane) { const ov = carAt(so, 3 + k); grp.add(ov.m); const e = { type: 'block', s: so, lane: k, h: ov.h, d: ov.d, w: ov.w, m: ov.m, lethal: !!ov.m.userData.lethal }; ents.push(e); place(e, 0); }
         coinLine(lane, so - 10, 5, 2.0);
       } else { /* the sweeping barrier became a car doing the same sweep: it drifts across lanes -1..0 and lane +1 is always free. The sweep is driven by e.type === 'mover' in the update, so the type stays and the mesh is a car. */
-        const ov = carAt(0, so, 17); grp.add(ov.m); const e = { type: 'mover', s: so, lane: -1, x: 0, h: ov.h, d: ov.d, m: ov.m, lethal: false, ph: rng() * 6.28, period: 2.4 }; ents.push(e); place(e, .8);
+        const ov = carAt(so, 17); grp.add(ov.m); const e = { type: 'mover', s: so, lane: -1, x: 0, h: ov.h, d: ov.d, m: ov.m, lethal: false, ph: rng() * 6.28, period: 2.4 }; ents.push(e); place(e, .8);
         coinLine(1, so - 8, 6, 2.0);
       }
-      if (twoSlot && rng() < (lvlProg(so) > .8 ? .85 : lvlProg(so) > .2 ? .6 : .25)) { /* main 02:24: the second obstacle of a pair sits at least 0.60 s of travel after the first - a hard floor, not an average. At L6's 72.5 m/s that is 43.5 m, and it is also 5x the 0.115 s a lane change takes, so the gap is physically passable. */ const need2 = speedAt(so) * .60; let lane2 = (rng() * 3 | 0) - 1; if (lane2 === lane) lane2 = lane === 1 ? 0 : lane + 1; const so2 = so + Math.max(18, need2); const ov = OB.make((ci + lane2 + 4) % 6, rng() < redP); grp.add(ov.m); const e = { type: 'block', s: so2, lane: lane2, h: ov.h, d: ov.d, m: ov.m, lethal: !!ov.m.userData.lethal, pair: lvlProg(so2) > .8 ? 1 : 0 }; ents.push(e); place(e, 0); }
+      if (twoSlot && rng() < (lvlProg(so) > .8 ? .85 : lvlProg(so) > .2 ? .6 : .25)) { /* main 02:24: the second obstacle of a pair sits at least 0.60 s of travel after the first - a hard floor, not an average. At L6's 72.5 m/s that is 43.5 m, and it is also 5x the 0.115 s a lane change takes, so the gap is physically passable. */ const need2 = speedAt(so) * .60; let lane2 = (rng() * 3 | 0) - 1; if (lane2 === lane) lane2 = lane === 1 ? 0 : lane + 1; const so2 = so + Math.max(18, need2) + 5.6; /* main 13:3x: the 0.60 s floor is measured centre to centre, so with real bodies the clear road between two cars is the gap minus half of each body. 5.6 m is the worst case, two 5.5 m cars, so the floor holds for any pair the deck can deal - a shape rule alone cannot do it, because even two 4.6 m cars need 4.6 m of allowance. */ const rr2 = rng() < redP; const ov = carAt(so2, 2, rr2); grp.add(ov.m); const e = { type: 'block', s: so2, lane: lane2, h: ov.h, d: ov.d, w: ov.w, m: ov.m, lethal: !!ov.m.userData.lethal, pair: lvlProg(so2) > .8 ? 1 : 0 }; ents.push(e); place(e, 0); }
     } else coinLine(0, startS + 3, 6, 2.6); /* the opening: a coin line in the player's own lane from metre 3, so the first seconds always have something to collect */
   }
   /* fairness gate (p24): every obstacle must be readable >= 1.2 s before impact at design speed. Sight line from where the camera is at that moment (7.5 m behind, 3.2 m up) to the obstacle top must clear the road surface in between (crests, dips, loops). Failing obstacles are REMOVED (never moved sideways: that could hide a free lane). */
@@ -1031,9 +1034,10 @@ const coinLine = (ls0, s1, cnt, gap, ymod) => { const ls = Math.max(-1, Math.min
      barrier by chunk index (no extra rng draw) and never takes the lane the coin line uses. */
   if (!ents.some(e => !(e.type === 'coin' || e.type === 'pu')) && startS - lastObsS >= speedAt(startS) * 1.15) {
     const laneF = (ci % 2) ? 1 : -1, sf = startS + 14, cone = (ci % 2) === 0; let g; /* side lanes: the recovery coin line owns the middle */
+    let ovf = null;
     if (cone) { g = new THREE.Group(); const cm = new THREE.Mesh(coneGeo, orangeMat); cm.position.y = .43; g.add(cm); const bs = new THREE.Mesh(boxGeo, steel); bs.scale.set(.5, .06, .5); bs.position.y = .03; g.add(bs); }
-    else { g = carAt(2 + (ci % 3) * 2, sf, 1).m; }
-    grp.add(g); const e = { type: 'block', s: sf, lane: laneF, h: cone ? .9 : 1.3, d: cone ? .7 : 1.2, m: g, lethal: !cone && !!g.userData.lethal }; ents.push(e); place(e, 0); lastObsS = sf;
+    else { ovf = carAt(sf, 1); g = ovf.m; }
+    grp.add(g); const e = { type: 'block', s: sf, lane: laneF, h: cone ? .9 : ovf.h, d: cone ? .7 : ovf.d, w: cone ? undefined : ovf.w, m: g, lethal: !cone && !!g.userData.lethal }; ents.push(e); place(e, 0); lastObsS = sf;
   }
   /* spacing gate: at the raised top speed a fixed 18 m pair is only 0.43 s of reaction at 41 m/s. Any obstacle closer
      than 0.9 s of travel to the one before it is REMOVED (same path as the sight gate), so what is left is always
@@ -1059,15 +1063,15 @@ const coinLine = (ls0, s1, cnt, gap, ymod) => { const ls = Math.max(-1, Math.min
         const laneF = (a.lane === 0) ? ((n % 2) ? 1 : -1) : 0;
         
         if (b2 && b2.s - sf < speedAt(sf) * .45) continue;
-        const ov = carAt(Math.floor(sf / 9) % 6, sf, 2); grp.add(ov.m);
-        const e = { type: 'block', s: sf, lane: laneF, h: ov.h, d: ov.d, m: ov.m, lethal: !!ov.m.userData.lethal }; ents.push(e); place(e, 0); n++; inserted = true; break; }
+        const ov = carAt(sf, 2); grp.add(ov.m);
+        const e = { type: 'block', s: sf, lane: laneF, h: ov.h, d: ov.d, w: ov.w, m: ov.m, lethal: !!ov.m.userData.lethal }; ents.push(e); place(e, 0); n++; inserted = true; break; }
       if (!inserted) break; }
     /* lead-in pass: the loop above only looks forward from obstacles inside this chunk, so the gap between the previous
        chunk's last obstacle and this chunk's first one was never filled. Fill it here, independent of the gates above. */
     { const prev = lastKeptS < -1e8 ? startS - 8 : lastKeptS; const first = obs()[0]; const endS = first ? first.s : startS + CHUNK * DS + 40;
       let cur = prev, k = 0; while (k++ < 6) { const sp = speedAt(cur), sf = Math.max(cur + sp * .9, startS + 4); if (sf > endS - sp * .45 || sf > startS + CHUNK * DS - 2) break; if (endS - cur <= sp * .95) break;
         const q = pts[Math.min(pts.length - 1, Math.floor(sf / DS))]; if (!q) break;
-        const ov = carAt(Math.floor(sf / 9) % 6, sf, 3); grp.add(ov.m); const e = { type: 'block', s: sf, lane: (k % 3) - 1, h: ov.h, d: ov.d, m: ov.m, lethal: !!ov.m.userData.lethal }; ents.push(e); place(e, 0); cur = sf; n++; } }
+        const ov = carAt(sf, 3); grp.add(ov.m); const e = { type: 'block', s: sf, lane: (k % 3) - 1, h: ov.h, d: ov.d, w: ov.w, m: ov.m, lethal: !!ov.m.userData.lethal }; ents.push(e); place(e, 0); cur = sf; n++; } }
     gateStats.gapFilled = (gateStats.gapFilled || 0) + n;
     const fin = obs(); if (fin.length) lastKeptS = fin[fin.length - 1].s; }
   /* per-lane top-up: a player who never changes lane must still meet something every 30 m. For each lane, drop one block
@@ -1089,7 +1093,7 @@ const coinLine = (ls0, s1, cnt, gap, ymod) => { const ls = Math.max(-1, Math.min
             const m2 = new THREE.Object3D(); const e2 = { type: 'coin', s: sc2, lane: +L, y: .9 + Math.sin(c2 / n2 * Math.PI) * .7, m: m2, alive: true }; ents.push(e2); place(e2, e2.y); gateStats.arcCoins = (gateStats.arcCoins || 0) + 1; }
           continue; }
         const q = pts[Math.min(pts.length - 1, Math.floor(sf / DS))]; if (!q || q.kind === 'loop') continue;
-        const ov = carAt(Math.floor(sf / 9) % 6, sf, 4); grp.add(ov.m);
+        const ov = carAt(sf, 4); grp.add(ov.m);
         const e = { type: 'block', s: sf, lane: +L, h: ov.h, d: ov.d, m: ov.m, lethal: !!ov.m.userData.lethal }; ents.push(e); place(e, 0); n++; } }
     gateStats.laneFilled = (gateStats.laneFilled || 0) + n; }
   /* coin stream: REMOVED (owner 01:47 «مش لازم كل الطريق مفروش عملات كده ... خلي الفكره تبقي هي فن اللاعب»). This pass put
@@ -1116,8 +1120,8 @@ const coinLine = (ls0, s1, cnt, gap, ymod) => { const ls = Math.max(-1, Math.min
     for (let i = 1; i < hz2.length; i++) { const gp = hz2[i].s - hz2[i - 1].s, tgt = Math.max(gapAt(hz2[i - 1].s), gapFloor(hz2[i - 1].s));
       if (gp <= tgt * 1.30) continue; const mid = (hz2[i].s + hz2[i - 1].s) / 2, ln = ((ci + i) % 3) - 1;
       if (lvlProg(mid) < .2) continue; /* the opening fifth is left to the generator: filling it made levels open denser than they ended (main 5:34) */
-      const ov = carAt((ci + i) % 6, mid, 5); grp.add(ov.m);
-      const e = { type: 'block', s: mid, lane: ln, h: ov.h, d: ov.d, m: ov.m, lethal: !!ov.m.userData.lethal }; ents.push(e); place(e, 0); } }
+      const ov = carAt(mid, 5); grp.add(ov.m);
+      const e = { type: 'block', s: mid, lane: ln, h: ov.h, d: ov.d, w: ov.w, m: ov.m, lethal: !!ov.m.userData.lethal }; ents.push(e); place(e, 0); } }
   /* variety pass (main 3:20): the fill and spacing passes emit almost nothing but blocks (measured 91 block / 1 bar / 1 wall over 360 m in L1),
      so the six hazard types never actually met the player. Every 6th block past 60 m becomes a pit, and every 7th of the rest a bar gate,
      so lane change, jump and slide all show up in a normal run. Deterministic: same seed, same sequence. */
@@ -1126,9 +1130,9 @@ const coinLine = (ls0, s1, cnt, gap, ymod) => { const ls = Math.max(-1, Math.min
       /* every obstacle is a car (main 05:59, defect 2). This pass is what was actually putting pits, electric gates and bar
          gates on the road: it converted blocks after the fact. It now only re-bodies a block as a different car, so a run still
          meets five car bodies and their red twins, and nothing inert reaches the player. */
-      if (!early && bi % 6 === 2) { const ov = carAt((ci + bi) % 6, e.s, 23); e.m.parent.remove(e.m); grp.add(ov.m); e.type = 'block'; e.lethal = !!ov.m.userData.lethal; e.h = ov.h; e.d = ov.d; e.m = ov.m; e.x = e.lane * LANE; place(e, 0); continue; }
-      if (!early && ++si % 9 === 7) { const mv = OB.make(0); grp.add(mv.m); e.m.parent.remove(e.m); e.type = 'mover'; e.lethal = false; e.lane = -1; e.x = 0; e.h = 1.6; e.d = 1.0; e.ph = rng() * 6.28; e.period = 2.4; e.m = mv.m; place(e, .8); continue; }
-      if (++si % 7 === 3) { const ov = carAt((ci + bi + 3) % 6, e.s, 29); e.m.parent.remove(e.m); grp.add(ov.m); e.type = 'block'; e.lethal = !!ov.m.userData.lethal; e.h = ov.h; e.d = ov.d; e.m = ov.m; e.x = e.lane * LANE; place(e, 0); } } }
+      if (!early && bi % 6 === 2) { const ov = carAt(e.s, 23); e.m.parent.remove(e.m); grp.add(ov.m); e.type = 'block'; e.lethal = !!ov.m.userData.lethal; e.h = ov.h; e.d = ov.d; e.w = ov.w; e.m = ov.m; e.x = e.lane * LANE; place(e, 0); continue; }
+      if (!early && ++si % 9 === 7) { const mv = carAt(e.s, 7, false); grp.add(mv.m); e.m.parent.remove(e.m); e.type = 'mover'; e.lethal = false; e.lane = -1; e.x = 0; e.h = mv.h; e.d = mv.d; e.w = mv.w; e.ph = rng() * 6.28; e.period = 2.4; e.m = mv.m; place(e, .8); continue; }
+      if (++si % 7 === 3) { const ov = carAt(e.s, 29); e.m.parent.remove(e.m); grp.add(ov.m); e.type = 'block'; e.lethal = !!ov.m.userData.lethal; e.h = ov.h; e.d = ov.d; e.w = ov.w; e.m = ov.m; e.x = e.lane * LANE; place(e, 0); } } }
   /* first-20% kinds (main 6:00 and 8:03): the allow-list only governs the pattern branch, so the padding, gate and
      variety passes still injected bars, walls, movers and electric gates into a level's opening fifth (measured: 3-5
      kinds against a target of 1-2). Every entity that reaches this point is normalised here instead of at one branch, so
@@ -1136,10 +1140,10 @@ const coinLine = (ls0, s1, cnt, gap, ymod) => { const ls = Math.max(-1, Math.min
      already occupied. Deterministic: same seed, same result, and no obstacle changes lane. */
   for (const e of ents) { if (e.type === 'coin' || e.type === 'pu') continue; if (lvlProg(e.s) >= .2) continue;
     if (e.type === 'block' || e.type === 'pit') continue;
-    const ov = carAt(Math.floor(e.s / 9) % 6, e.s, 6);
+    const ov = carAt(e.s, 6);
     if (e.m && e.m.parent) e.m.parent.remove(e.m);
     if (e.m && e.m.userData.pool) { for (const ch of [...e.m.children]) e.m.remove(ch); putObs(e.m); }
-    grp.add(ov.m); e.type = 'block'; e.lethal = !!ov.m.userData.lethal; e.h = ov.h; e.d = ov.d; e.m = ov.m; e.x = e.lane * LANE; place(e, 0);
+    grp.add(ov.m); e.type = 'block'; e.lethal = !!ov.m.userData.lethal; e.h = ov.h; e.d = ov.d; e.w = ov.w; e.m = ov.m; e.x = e.lane * LANE; place(e, 0);
     gateStats.earlyKind = (gateStats.earlyKind || 0) + 1; }
   /* start gate (main 3:38): a player who never touches the screen died at 26 m, so the opening obstacle was in the starting lane.
      The first obstacle is now never in lane 0 and never full-width, and it sits at 45-55 m: 3-4 s at 14 m/s to read the game. */
@@ -1148,14 +1152,14 @@ const coinLine = (ls0, s1, cnt, gap, ymod) => { const ls = Math.max(-1, Math.min
       if (e.s < 62 || (e.s < 62 && (e.type === 'wall' || e.type === 'bar' || e.type === 'mover'))) /* main 02:24: the launch from a standstill covers 60 m, so nothing may arrive inside it */ { if (e.m.parent) e.m.parent.remove(e.m); ents.splice(k, 1); gateStats.startGate = (gateStats.startGate || 0) + 1; } }
     for (const e of ents) if (!(e.type === 'coin' || e.type === 'pu') && e.lane === 0 && e.s < 60) { e.lane = -1; place(e, 0); gateStats.startLane = (gateStats.startLane || 0) + 1; }
     const near = ents.some(e => e.type !== 'coin' && e.type !== 'pu' && e.s >= 44 && e.s <= 56 && e.lane !== 0);
-    if (!near) { const ov = OB.make(2, false); grp.add(ov.m); const e = { type: 'block', s: 50, lane: 1, h: ov.h, d: ov.d, m: ov.m, lethal: false }; /* scripted opening car: never the red twin */ ents.push(e); place(e, 0); gateStats.startBlock = (gateStats.startBlock || 0) + 1; }
+    if (!near) { const ov = carAt(50, 8, false); grp.add(ov.m); const e = { type: 'block', s: 50, lane: 1, h: ov.h, d: ov.d, w: ov.w, m: ov.m, lethal: false }; /* scripted opening car: never the red twin */ ents.push(e); place(e, 0); gateStats.startBlock = (gateStats.startBlock || 0) + 1; }
   }
   /* L1 lead-in: the very first thing the player meets must not be 140 m of empty road. If the first chunks produced no
      middle-lane obstacle between 70 and 118 m, one is placed at 95 m in the middle lane, so the opening reads as a game
      and not as a bug. Placed before the grounding pass so it gets the same drop-to-asphalt and contact disc as the rest. */
   if (ci * DS <= 95 && 95 < (ci + 1) * DS) {
     const has = entities.some(e => e.lane === 0 && e.s > 68 && e.s < 118 && !(e.type === 'coin' || e.type === 'pu')) || ents.some(e => e.lane === 0 && e.s > 68 && e.s < 118 && !(e.type === 'coin' || e.type === 'pu'));
-    if (!has) { const ov = OB.make(2, false); grp.add(ov.m); const e = { type: 'block', s: 95, lane: 0, h: ov.h, d: ov.d, m: ov.m, lethal: false }; /* scripted lead-in car: never the red twin */ ents.push(e); place(e, 0); gateStats.leadIn = (gateStats.leadIn || 0) + 1; }
+    if (!has) { const ov = carAt(95, 9, false); grp.add(ov.m); const e = { type: 'block', s: 95, lane: 0, h: ov.h, d: ov.d, w: ov.w, m: ov.m, lethal: false }; /* scripted lead-in car: never the red twin */ ents.push(e); place(e, 0); gateStats.leadIn = (gateStats.leadIn || 0) + 1; }
   }
   /* final spacing gate (main 23:26: measured 53 spacing flags per 10 seeds): the density floor, the variety pass, the first-20%
      normalisation and the start/lead-in blocks all place obstacles AFTER the spacing gate, so a pair could end up 12 m apart where
@@ -1289,6 +1293,14 @@ const coinLine = (ls0, s1, cnt, gap, ymod) => { const ls = Math.max(-1, Math.min
     rs = new THREE.InstancedMesh(streakGeo, streakMat, cs.length); rs.frustumCulled = false; rs.renderOrder = 2; grp.add(rs); grp.add(im); }
   if (collected) collected.push(...ents);
   entities.push(...ents);
+  /* dress pass (main 13:3x): the shape deck is dealt HERE, to the cars that actually survive every gate, not to every car
+     the passes proposed. A car removed by the sight, spacing, density or grace gate, or turned into a pit, a bar or a mover by
+     the variety pass, used to eat a deck entry whose shape was then never seen - which is why a full six-level run saw only 50
+     of the 70. Dealing to the survivors makes one deck exactly seventy cars on the road, so all seventy are reachable in one
+     run by construction, and the order is still a pure shuffle that no level, chunk or distance can bias. */
+  { const surv = ents.filter(e => e.type === 'block' && e.m && e.m.parent && e.m.userData && e.m.userData.fam).sort((a, b) => a.s - b.s);
+    for (const e of surv) { const red = !!e.m.userData.red, ov = carAt(e.s, 11, red);
+      e.m.parent.remove(e.m); grp.add(ov.m); e.m = ov.m; e.h = ov.h; e.d = ov.d; e.w = ov.w; e.lethal = !!ov.m.userData.lethal; place(e, 0); gateStats.dressed = (gateStats.dressed || 0) + 1; } }
   chunks.push({ ci, grp, ents, im, cs, rs, gants });
 }
 function disposeGrp(grp) { grp.traverse(o => { if (o.geometry && o.geometry !== coinGeo && o.geometry !== boxGeo && o.geometry !== cylGeo) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
@@ -1938,7 +1950,7 @@ function update(dt) {
         const wx = e.lp.x + ox, wz = e.lp.z + oz;
         if (Math.abs(e.m.position.x + e.grp.position.x - wx) > .05 || Math.abs(e.m.position.z + e.grp.position.z - wz) > .05) { e.m.position.x = wx - e.grp.position.x; e.m.position.z = wz - e.grp.position.z; gateStats.snapped = (gateStats.snapped || 0) + 1; } }
       if (e.type === 'mover') { e.x = Math.sin(S.t * Math.PI * 2 / e.period + e.ph) * LANE * .5 - LANE * .5; e.m.position.copy(e.baseP).addScaledVector(e.f.R, e.x); }
-      const ex = e.type === 'mover' ? e.x : e.lane * LANE, wid = e.type === 'bar' ? 99 : LANE * .43;
+      const ex = e.type === 'mover' ? e.x : e.lane * LANE, wid = e.type === 'bar' ? 99 : (e.w || LANE * .43);
       if (pHi >= e.s - e.d / 2 - .35 && pLo <= e.s + e.d / 2 + .35 && Math.abs(ex - S.x) < wid + .3) {
         /* vertical overlap between the rider box (feet S.y, head S.y + effH) and the hazard box. A slide cuts the rider
            box to 40% of its standing height, so an overhead gate passes a sliding player and kills a standing or jumping
