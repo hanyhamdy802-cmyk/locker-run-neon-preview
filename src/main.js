@@ -277,6 +277,9 @@ const reflTex = (() => { const c = document.createElement('canvas'); c.width = 6
   const t = new THREE.CanvasTexture(c); return t; })();
 const reflMat = (hex, op) => new THREE.MeshBasicMaterial({ map: reflTex, color: hex, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false });
 const kerbReflMat = reflMat(0x3fe6ff, .85);
+const dashReflMat = reflMat(0x3fe6ff, .55);
+/* 2026-12-08 (main 12:11, measured by the city agent): at 0.9 emissive the bloom composer clips anything that bright to white, and a road of additive dashes becomes a road of white bars. The dashes are painted BELOW the bloom threshold - #0f5f6b at full opacity, not additive - so the core never clips and the halo carries the glow. */
+const dashMat = new THREE.MeshBasicMaterial({ color: 0x3fe6ff, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false });
 const wetMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
 /* main 01:06 (the concept's wet road): long soft streaks over the whole asphalt, not just under the kerbs. One tiling texture,
    additive, tinted by the level's horizon colour, drawn over the road surface - the broad sheen the reference has, for one
@@ -794,6 +797,32 @@ function buildChunk(ci) { const pg = [];
       const nm = new THREE.MeshBasicMaterial({ color: colr, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }); /* 03:00 (L6 readability): the edge lines were fog-attenuated, so at L6 the road had no line past ~60 m and the deck read as black void. fog:false holds the line along the whole visible length; the falloff the owner wants comes from the glow band under it, not from the line dying */
       const ms = new THREE.Mesh(ng, nm); ms.frustumCulled = false; ms.renderOrder = 3; grp.add(ms); };
     mkLine(-(HALF - .10), .20, .80, col); mkLine(HALF - .10, .20, .80, col); /* owner 02:00: edge lines only. The two lane dividers are gone - no markings on the ground except the road-defining edges. */ }
+  /* 2026-12-08 lane dashes (main 12:09): the road had no markings at all, so it read as an empty black field with no lane,
+     no width and no speed cue. Bright cyan dashes down both lane boundaries, each with its own smear hanging toward the
+     camera, so the lane reads at 30 m and the dashes carry the speed. Period 4 m on, 4 m off at DS=2. */
+  { const dp = [], di = [], sp = [], su = [], si = [];
+    for (let j = 0; j < n - 1; j++) { if (((i0 + j) % 4) >= 2) continue;
+      const f0 = pts[i0 + j], f1 = pts[i0 + j + 1], f2 = pts[Math.max(0, i0 + j - 1)];
+      for (const lx of [-LANE / 2, LANE / 2]) {
+        const base = dp.length / 3;
+        const a = f0.p.clone().addScaledVector(f0.R, lx - .09).addScaledVector(f0.U, .024);
+        const b = f0.p.clone().addScaledVector(f0.R, lx + .09).addScaledVector(f0.U, .024);
+        const c = f1.p.clone().addScaledVector(f1.R, lx - .09).addScaledVector(f1.U, .024);
+        const d = f1.p.clone().addScaledVector(f1.R, lx + .09).addScaledVector(f1.U, .024);
+        dp.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, d.x, d.y, d.z);
+        di.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+        const base2 = sp.length / 3;
+        const e0 = f2.p.clone().addScaledVector(f2.R, lx - .15).addScaledVector(f2.U, .03);
+        const e1 = f2.p.clone().addScaledVector(f2.R, lx + .15).addScaledVector(f2.U, .03);
+        const g0 = f0.p.clone().addScaledVector(f0.R, lx - .15).addScaledVector(f0.U, .03);
+        const g1 = f0.p.clone().addScaledVector(f0.R, lx + .15).addScaledVector(f0.U, .03);
+        sp.push(e0.x, e0.y, e0.z, e1.x, e1.y, e1.z, g0.x, g0.y, g0.z, g1.x, g1.y, g1.z);
+        su.push(0, 1, 1, 1, 0, 0, 1, 0);
+        si.push(base2, base2 + 1, base2 + 2, base2 + 1, base2 + 3, base2 + 2); } }
+    if (di.length) { const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.Float32BufferAttribute(dp, 3)); dg.setIndex(di);
+      const dm = new THREE.Mesh(dg, dashMat); dm.frustumCulled = false; dm.renderOrder = 3; grp.add(dm); }
+    if (si.length) { const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(su, 2)); sg.setIndex(si);
+      const sm2 = new THREE.Mesh(sg, dashReflMat); sm2.frustumCulled = false; sm2.renderOrder = 2; grp.add(sm2); } }
   /* per-emitter wet columns: under each 4 m span of both kerb lines, a 0.62 m wide smear running from the line toward the
      camera, fading out in 4 m, rippled by reflTex. Black between columns. This is the wet look the mockup shows. */
   { const cp = [], cu = [], ci2 = []; const CW = .62, STEP = 2;
