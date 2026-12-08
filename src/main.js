@@ -748,13 +748,13 @@ function buildChunk(ci) { const pg = [];
   const sm = mk(strip, null, sidx, orangeMat); sm.material = stripMat; grp.add(sm);
   /* wet reflection under every lit bar: a mirrored quad on the road surface, the bar's own length, reaching REFL metres in
      from the kerb, additive, alpha falling off across the width so it fades into the asphalt instead of ending in a line. */
-  { const REFL = 4.6, ROWS = 8, rp = [], rc = [], ri = []; /* main 01:05: 2 m of reflection read as a patch under each bar; 4.6 m with more rows gives the long smear that fades across the road */
+  { const REFL = 5.6, ROWS = 10, rp = [], rc = [], ri = []; /* 2026-12-08 wet road: the smear is the surface. At 4.8% peak it was invisible, so the near asphalt read as void and on a bend the frame said the rider was off the road. The two smears now meet past the centre line, so the deck reads as a wet floor across its whole width while the middle stays dark. */
     for (let j = 0; j < n - 1; j++) { /* art port item 3: the every-other-2 m skip was the dashes in the edge strip and its halo ribbon; both are continuous now */
       const f0 = pts[i0 + j], f1 = pts[i0 + j + 1];
       for (const sd of [-1, 1]) { const base = rp.length / 3;
-        for (let r = 0; r < ROWS; r++) { const t = r / (ROWS - 1), a = .048 * Math.pow(1 - t, 1.25); /* owner 02:03: a tenth of .48 */ /* owner 01:52: the kerb reflection smears were reading as colour pooled on the black surface beside the road - dimmed and pulled in tighter */
+        for (let r = 0; r < ROWS; r++) { const t = r / (ROWS - 1), a = .16 * Math.pow(1 - t, .9);
           for (const f of [f0, f1]) { const q = f.p.clone().addScaledVector(f.R, sd * (HALF - .02 - t * REFL)).addScaledVector(f.U, .035);
-            rp.push(q.x, q.y, q.z); rc.push(.02 * a, .82 * a, 1.0 * a, a); } }
+            rp.push(q.x, q.y, q.z); rc.push(.02 * a, .82 * a, 1.0 * a, 1.0); } } /* 2026-12-08: the vertex alpha was multiplied twice - once into the colour here and again by the additive blend (SrcAlpha, One) - so a 17% smear landed at 3% and rendered as nothing. The brightness now rides in the colour alone. */
         for (let r = 0; r < ROWS - 1; r++) { const A = base + r * 2; ri.push(A, A + 1, A + 2, A + 1, A + 3, A + 2); } } }
     if (ri.length) { const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3));
       rg.setAttribute('color', new THREE.Float32BufferAttribute(rc, 4)); rg.setIndex(ri);

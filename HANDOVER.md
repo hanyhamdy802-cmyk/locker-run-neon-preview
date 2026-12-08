@@ -637,3 +637,34 @@ screenshot to check the edge pass on the HUD/coins.
 - CAUTION on the curvature metric: measuring the angle between frameAt(s) and frameAt(s+2) catches LEVEL SEAMS as if they were bends (it reported a 2.7 m radius at the start of L3). Next run: 10 m span, skip the first 100 m of each level, and better still find the bug by instrumenting the ride itself - ride a full level at 30 fps and raycast down from the player's feet every tick, recording every s where the ray misses the road. That finds the exact places instead of inferring them.
 - 11:19 PERMISSION (from the owner via Main): publish to the LIVE page as each area is finished, once I have looked at a frame from his phone angle, one area at a time, each upload better than what it replaced. Ship the swept collision together with the first upload (Main approved it explicitly). Report ONCE at the end with what is in, the bundle name and the frames; only speak up earlier if genuinely blocked.
 - 11:21 PERMISSION CHECKED AT SOURCE (a flag was raised that the live-publish permission was only relayed). It is grounded in the owner's own messages on his own WhatsApp line (+201559503661): 11:18:39 «اعملي وارفعي» and 11:18:46 «وابقي تعالي بالنتيجه», plus 02:32:33 «لا اعملي وارفعي». So live publishing per finished area is the owner's word, not Main's inference. Keep citing those two messages if it is ever questioned again.
+
+## 12:02 - ROAD-FOLLOW MEASURED (geometry is correct; the read is the defect)
+
+Harnesses: ride2.mjs (vertical raycast from the player's feet every 2 ticks, L1, 30 fps, 869 m),
+ride3.mjs (kerb lines projected to NDC on L1/3/5/6, lane changes every 150 m), probe_kerb.mjs (camera + kerb NDC at fixed s).
+Results on staging main-CQ7rWW9M:
+- ride2: 0 road misses in 869 m. The drawn asphalt sits 3.0 cm under the player's origin on every sampled tick.
+- ride3: the player's projected screen x never leaves the projected kerb lines on any level (worst 0.000).
+- probe_kerb at L1 s=250: kerbs at the player's own s project to NDC -2.69 and +2.19, i.e. BOTH near kerbs are off-screen;
+  they only enter the frame 5-10 m ahead (left -1.14 / right +0.60 at s+10). Camera lateral offset -0.08..-0.19 m (centred).
+Conclusion: the player is never off the road. At a bend the bottom half of the frame is asphalt with no boundary cue inside
+it, and the asphalt is matte black, so it reads as void and he looks like he is standing beside the kerb. Frames:
+/downloads/shots/bend-1-250.jpg (the bad read, same complaint as his 24 s frame) vs /downloads/shots/bend-1-330.jpg (good).
+
+## 12:02 - WET ROAD SMEAR DOES NOT RENDER (open)
+
+The kerb-reflection ribbon in buildChunk (wetMat, REFL/ROWS) adds nothing to the scene in the built bundle:
+- scene at 869 m: 247 meshes, ZERO with a 4-component colour attribute; only 3 meshes scene-wide carry any colour attribute
+  (itemSize 3). probe_wet.mjs / probe_chunk.mjs.
+- two builds published to staging (main-vJd-TRvw.js peak .17; main-p8jkbU3i.js with the alpha moved out of the colour,
+  because AdditiveBlending multiplies alpha twice) give PIXEL-IDENTICAL frames at s=250 and s=330 (mean RGB within 0.2/255
+  in three crops). So the block is not adding its mesh, whatever the numbers are.
+Next: instrument buildChunk at runtime (log right after grp.add(rm2)) or confirm the block survives the build. Do not tune
+the alpha again until the mesh is proven to exist. LIVE IS UNTOUCHED: index.html still serves main-BfQ7ce1y.js.
+
+## 12:02 - SOURCE SAFETY + CITY TAG (done)
+
+- Working tree committed a0f7773 on local branch src-2026-12-08; bundle pushed to branch wip-2026-12-08 (bcb8937).
+- vite.config.mjs appends a <script> tag for every file in public/assets/, right after the game module, index.html only.
+  Verified in a build: tag present after the module tag, preview.html untouched.
+- public/assets/neon-edges-2026-12-08.js added to the tree; sha256 matches the published copy, so a rebuild keeps the city.
