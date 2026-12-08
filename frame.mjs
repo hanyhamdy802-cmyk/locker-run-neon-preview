@@ -2,14 +2,24 @@ import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'f
 const PORT=6000+Math.floor(Math.random()*90), ROOT=path.resolve('dist');
 const M={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.glb':'model/gltf-binary'};
 const srv=http.createServer((q,r)=>{let p=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]));if(p.endsWith('/'))p+='index.html';if(!fs.existsSync(p)||fs.statSync(p).isDirectory()){r.writeHead(404);return r.end('x');}r.writeHead(200,{'Content-Type':M[path.extname(p)]||'application/octet-stream'});fs.createReadStream(p).pipe(r);}).listen(PORT);
-const [lvA,distA,outA,dprA]=process.argv.slice(2); const lv=+lvA,dist=+distA,out=outA,DPR=+(dprA||1);
+const [lvA,distA,outA,DPRA]=process.argv.slice(2); const lv=+lvA,dist=+distA,out=outA,DPR=+(DPRA||1);
 const T0=Date.now(),log=m=>console.log(((Date.now()-T0)/1000).toFixed(1)+'s '+m);
 const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
 const pg=await b.newPage(); await pg.setViewport({width:412,height:915,deviceScaleFactor:DPR,hasTouch:true,isMobile:true});
 await pg.goto('http://localhost:'+PORT+'/',{waitUntil:'load'});
 await pg.waitForFunction(()=>window.__g&&window.__avatar&&window.__avatar.ready,{timeout:150000}); log('ready');
-await pg.evaluate((n,d)=>{ window.__startLevel(n); },lv,dist);
-for(let i=0;i<200;i++){ const s=await pg.evaluate(()=>window.__g.S.s); if(s>=dist) break; await new Promise(r=>setTimeout(r,80)); }
-const info=await pg.evaluate(()=>{ window.__frame(); return {durl:window.__g.renderer.domElement.toDataURL('image/jpeg',0.82), s:+window.__g.S.s.toFixed(1), spd:+window.__g.S.speed.toFixed(1), rate:+(window.__runRate||0).toFixed(2)}; });
-fs.writeFileSync(out, Buffer.from(info.durl.split(',')[1],'base64')); log('wrote '+out+' s='+info.s+' spd='+info.spd+' rate='+info.rate);
+const info=await pg.evaluate(async (lv,dist)=>{
+  window.__startLevel(lv);
+  await new Promise(res=>{ const t0=performance.now(); const t=setInterval(()=>{ if(window.__g.S.s>=dist||window.__g.S.over||performance.now()-t0>45000){clearInterval(t);res();} },50); });
+  window.__frame();
+  const c=window.__g.renderer.domElement;
+  const gl=window.__g.renderer.getContext(), w=c.width, h=c.height, buf=new Uint8Array(w*h*4);
+  gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,buf);
+  const lum=(x0,y0,x1,y1)=>{let s=0,n=0,mx=0;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=((h-1-y)*w+x)*4;const l=(0.2126*buf[i]+0.7152*buf[i+1]+0.0722*buf[i+2])/255;s+=l;n++;if(l>mx)mx=l;}return {mean:+(s/n).toFixed(4),max:+mx.toFixed(4)};};
+  const p=window.__g.player.position.clone().project(window.__g.camera);
+  const cx=Math.round((p.x*.5+.5)*w), cy=Math.round((.5-p.y*.5)*h);
+  return {durl:c.toDataURL('image/jpeg',0.85), s:+window.__g.S.s.toFixed(1), spd:+window.__g.S.speed.toFixed(1), rate:+(window.__runRate||0).toFixed(2), w,h,cx,cy, road:lum(cx-60,cy+30,cx+60,cy+120), rim:lum(cx-70,cy-160,cx+70,cy+20)};
+},lv,dist);
+fs.writeFileSync(out, Buffer.from(info.durl.split(',')[1],'base64'));
+log('wrote '+out+' s='+info.s+' spd='+info.spd+' rate='+info.rate+' '+info.w+'x'+info.h+' rim='+JSON.stringify(info.rim)+' road='+JSON.stringify(info.road));
 await b.close(); srv.close(); process.exit(0);

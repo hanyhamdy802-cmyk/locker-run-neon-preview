@@ -1077,7 +1077,24 @@ const coinLine = (ls0, s1, cnt, gap, ymod) => { const ls = Math.max(-1, Math.min
     const near = ents.some(e => e.type !== 'coin' && e.type !== 'pu' && e.s >= 44 && e.s <= 56 && e.lane !== 0);
     if (!near) { const ov = OB.make(2, false); grp.add(ov.m); const e = { type: 'block', s: 50, lane: 1, h: ov.h, d: ov.d, m: ov.m, lethal: false }; /* scripted opening car: never the red twin */ ents.push(e); place(e, 0); gateStats.startBlock = (gateStats.startBlock || 0) + 1; }
   }
-  /* 03:10 (main 03:00, the L5 972 m choke): BAR SPACING RULE, per level, derived from that level's own top speed.
+  /* L1 lead-in: the very first thing the player meets must not be 140 m of empty road. If the first chunks produced no
+     middle-lane obstacle between 70 and 118 m, one is placed at 95 m in the middle lane, so the opening reads as a game
+     and not as a bug. Placed before the grounding pass so it gets the same drop-to-asphalt and contact disc as the rest. */
+  if (ci * DS <= 95 && 95 < (ci + 1) * DS) {
+    const has = entities.some(e => e.lane === 0 && e.s > 68 && e.s < 118 && !(e.type === 'coin' || e.type === 'pu')) || ents.some(e => e.lane === 0 && e.s > 68 && e.s < 118 && !(e.type === 'coin' || e.type === 'pu'));
+    if (!has) { const ov = OB.make(2, false); grp.add(ov.m); const e = { type: 'block', s: 95, lane: 0, h: ov.h, d: ov.d, m: ov.m, lethal: false }; /* scripted lead-in car: never the red twin */ ents.push(e); place(e, 0); gateStats.leadIn = (gateStats.leadIn || 0) + 1; }
+  }
+  /* final spacing gate (main 23:26: measured 53 spacing flags per 10 seeds): the density floor, the variety pass, the first-20%
+     normalisation and the start/lead-in blocks all place obstacles AFTER the spacing gate, so a pair could end up 12 m apart where
+     the speed needs 12.1. The same rule runs once more over the final set, so nothing placed late can bypass it. Removal only ever
+     opens the road; the density floor already ran, so what this can cost is at most one obstacle out of a cluster. */
+  { const sp = ents.filter(e => !(e.type === 'coin' || e.type === 'pu')).sort((a, b) => a.s - b.s); let prevS = prevChunkKeptS;
+    for (const e of sp) { const need = speedAt(e.s) * reactAt(e.s); if (e.s - prevS < need) { gateStats.lateSpacing = (gateStats.lateSpacing || 0) + 1;
+        if (e.m.parent) e.m.parent.remove(e.m); if (e.m.userData.pool) { for (const ch of [...e.m.children]) e.m.remove(ch); putObs(e.m); } const k = ents.indexOf(e); if (k >= 0) ents.splice(k, 1); continue; }
+      prevS = e.s; }
+    prevChunkKeptS = prevS; }
+  /* 03:30: moved here, after the final spacing gate and the L1 lead-in, because both place obstacles AFTER the
+     point this pass used to run at - which is why L3 still measured 41 m against a 47.4 m rule. BAR SPACING RULE, per level, derived from that level's own top speed.
      A bar is answered by a slide (0.7 s) that cannot restart for 0.1 s, so one cycle is 0.8 s = 49.6 m at L5's 62 m/s.
      Bars at 934/973/1014/1053 m were 39-41 m apart, i.e. 0.63 s, so the second bar always landed on the cooldown and no
      input could clear two in a row. The rule: the next bar must not arrive before a full slide cycle at the level's top
@@ -1097,22 +1114,6 @@ const coinLine = (ls0, s1, cnt, gap, ymod) => { const ls = Math.max(-1, Math.min
     barLastOfChunk.set(ci, lastBarS);
     window.__barGap = barGap;
   }
-  /* L1 lead-in: the very first thing the player meets must not be 140 m of empty road. If the first chunks produced no
-     middle-lane obstacle between 70 and 118 m, one is placed at 95 m in the middle lane, so the opening reads as a game
-     and not as a bug. Placed before the grounding pass so it gets the same drop-to-asphalt and contact disc as the rest. */
-  if (ci * DS <= 95 && 95 < (ci + 1) * DS) {
-    const has = entities.some(e => e.lane === 0 && e.s > 68 && e.s < 118 && !(e.type === 'coin' || e.type === 'pu')) || ents.some(e => e.lane === 0 && e.s > 68 && e.s < 118 && !(e.type === 'coin' || e.type === 'pu'));
-    if (!has) { const ov = OB.make(2, false); grp.add(ov.m); const e = { type: 'block', s: 95, lane: 0, h: ov.h, d: ov.d, m: ov.m, lethal: false }; /* scripted lead-in car: never the red twin */ ents.push(e); place(e, 0); gateStats.leadIn = (gateStats.leadIn || 0) + 1; }
-  }
-  /* final spacing gate (main 23:26: measured 53 spacing flags per 10 seeds): the density floor, the variety pass, the first-20%
-     normalisation and the start/lead-in blocks all place obstacles AFTER the spacing gate, so a pair could end up 12 m apart where
-     the speed needs 12.1. The same rule runs once more over the final set, so nothing placed late can bypass it. Removal only ever
-     opens the road; the density floor already ran, so what this can cost is at most one obstacle out of a cluster. */
-  { const sp = ents.filter(e => !(e.type === 'coin' || e.type === 'pu')).sort((a, b) => a.s - b.s); let prevS = prevChunkKeptS;
-    for (const e of sp) { const need = speedAt(e.s) * reactAt(e.s); if (e.s - prevS < need) { gateStats.lateSpacing = (gateStats.lateSpacing || 0) + 1;
-        if (e.m.parent) e.m.parent.remove(e.m); if (e.m.userData.pool) { for (const ch of [...e.m.children]) e.m.remove(ch); putObs(e.m); } const k = ents.indexOf(e); if (k >= 0) ents.splice(k, 1); continue; }
-      prevS = e.s; }
-    prevChunkKeptS = prevS; }
   /* grounding: every obstacle is dropped onto the road by a downward raycast, then a contact disc is drawn at the exact
      contact point the ray returned (not at a fixed offset), so nothing can read as floating. One merged mesh per chunk,
      so the whole set costs a single draw call. */
