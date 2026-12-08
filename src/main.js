@@ -295,6 +295,22 @@ const roadSheenTex = (() => { const c = document.createElement('canvas'); c.widt
     g.fillStyle = gr; g.fillRect(x, y, w, h); }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t; })();
 const roadSheenMat = new THREE.MeshBasicMaterial({ map: roadSheenTex, color: 0x2a3a4a, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.0 }); /* main 01:58: the sheen wash lifted the whole road grey-blue and undid the black road, so it is off. The wet look has to come from narrow streaks under the lights that sit on the road - which is what the kerb-bar reflection quads and the coin smears already are. */
+/* main 12:20 (owner): "the road goes teal with distance" - the asphalt has to stay black all the way to the horizon and only the
+   lights get brighter. The deck's own light is additive (the glow band under the edge lines, the kerb columns, the dash smears),
+   and additive light has no fog: every one of those layers held full strength to the horizon, so a kilometre of overlapping
+   smears accumulated into a teal slab while the asphalt underneath stayed black. Each deck layer now fades out with view
+   distance. The near road keeps the wet look, the far road goes black, and the lines and bars - which are not additive - stay lit. */
+const fadeFar = (mat, near, far) => { const N = near.toFixed(1), F = far.toFixed(1);
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vFadeD;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\n\tvFadeD = - mvPosition.z;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFadeD;')
+      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\n\tgl_FragColor.rgb *= 1.0 - smoothstep(' + N + ', ' + F + ', vFadeD);');
+  };
+  mat.needsUpdate = true; return mat; };
+fadeFar(glowMat, 45, 165).name = 'glowBand';      /* the 1.7 m additive band inside each edge line - the widest deck light */
+fadeFar(kerbReflMat, 40, 150).name = 'kerbColumns';  /* the per-emitter columns under the kerb bars */
+fadeFar(dashReflMat, 40, 150).name = 'dashSmear';    /* the smear behind each lane dash */
 mark('t_glow');
 const tunnelMat = new THREE.MeshStandardMaterial({ color: 0x3a3440, roughness: .9, metalness: .1, side: THREE.DoubleSide, emissive: 0x15121a }); const tunnelLight = new THREE.MeshBasicMaterial({ color: 0xffb060, side: THREE.DoubleSide });
 const whiteMat2 = new THREE.MeshBasicMaterial({ color: 0xf0f0f0 });
@@ -404,10 +420,11 @@ function sample(s) {
 
 // ---------- chunk meshes
 const chunks = []; let builtTo = 0; const world = new THREE.Group(); scene.add(world);
-const coinGeo = (() => { const R = .26, T = .06; /* 52 cm across: reads as a coin at 30-40 m instead of a 2 px dot */
+const coinGeo = (() => { const R = .33, T = .07; /* main 12:20: 66 cm across (was 52) - it has to read as a medallion at the rider's distance, not a dot */
   const parts = [new THREE.CylinderGeometry(R, R, T, 18), new THREE.TorusGeometry(R, .022, 6, 18)];
   for (const z of [T / 2, -T / 2]) { const bv = new THREE.CylinderGeometry(R * .9, R * .9, .014, 16).rotateX(Math.PI / 2); bv.translate(0, 0, z); parts.push(bv); }
-  parts.push(new THREE.TorusGeometry(R * .52, .013, 4, 14));
+  /* the inner ring at .52 R was half of why the coin read as a donut: a ring floating over a dark cap. The face is a filled
+     medallion now (see coinFaceTex), so the ring is gone and the disc carries the L. */
   /* main 23:42: the coins read as yellow blobs. A raised L on both faces gives them a face you can recognise at speed. */
   { const lw = .042, d = .014;
     for (const z of [T / 2 + .005, -T / 2 - .005]) {
@@ -417,11 +434,16 @@ const coinGeo = (() => { const R = .26, T = .06; /* 52 cm across: reads as a coi
 /* coin face (main 23:42, "give them a visible face"): the cap of the coin carries an emissive L inside a ring, so a coin reads
    as a coin at 30 m instead of a flat gold hexagon. Drawn on the caps' own UV circle, so it needs no extra draw call. */
 const coinFaceTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
-  g.fillStyle = '#0d0a04'; g.fillRect(0, 0, 128, 128);
-  g.strokeStyle = '#ffd66a'; g.lineWidth = 7; g.beginPath(); g.arc(64, 64, 52, 0, 7); g.stroke();
-  g.fillStyle = '#ffe08a'; g.fillRect(48, 38, 12, 56); g.fillRect(48, 82, 34, 12);
-  return new THREE.CanvasTexture(c); })();
-const coinMat = new THREE.MeshStandardMaterial({ color: 0x6b5220, emissive: 0xffc94a, emissiveMap: coinFaceTex, emissiveIntensity: 1.05, metalness: .92, roughness: .24 }); /* 1.7 threw a halo big enough to sit over the rider's head; the coin itself is bigger now (R .26) so it reads without that */ /* one sharp highlight on the rim instead of a flat glowing disc */
+  /* main 12:20: "the coin is a donut". It was a black cap with a gold ring painted on it, so the middle read as a hole. The face
+     is a filled gold medallion now - lit disc, darker outer rim, bright inner ring, and the L cut dark into the gold so the
+     letter still reads at 40 m instead of dissolving into a bright centre. */
+  const rg = g.createRadialGradient(50, 46, 6, 64, 64, 64); rg.addColorStop(0, '#fff3c4'); rg.addColorStop(.55, '#ffd25e'); rg.addColorStop(1, '#c98a12');
+  g.fillStyle = rg; g.beginPath(); g.arc(64, 64, 63, 0, 7); g.fill();
+  g.strokeStyle = '#7a4d05'; g.lineWidth = 7; g.beginPath(); g.arc(64, 64, 56, 0, 7); g.stroke();
+  g.strokeStyle = '#fff6cf'; g.lineWidth = 3; g.beginPath(); g.arc(64, 64, 46, 0, 7); g.stroke();
+  g.fillStyle = '#241705'; g.fillRect(48, 34, 15, 60); g.fillRect(48, 81, 33, 15);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const coinMat = new THREE.MeshStandardMaterial({ color: 0x6b5220, emissive: 0xfff0c0, emissiveMap: coinFaceTex, emissiveIntensity: 1.3, metalness: .92, roughness: .24 }); /* 1.7 threw a halo big enough to sit over the rider's head; the coin itself is bigger now (R .26) so it reads without that */ /* one sharp highlight on the rim instead of a flat glowing disc */
 
 /* main 02:31 (owner: «OK, let's see it»): the magnet pull is a real flight, not a vanish. A pulled coin leaves its place,
    travels to the player's chest in 0.15-0.25 s along its own arc (a per-coin lateral bow and its own duration, so a group

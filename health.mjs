@@ -1,0 +1,11 @@
+import puppeteer from 'puppeteer-core';
+const URL = process.argv[2] || ('https://hanyhamdy802-cmyk.github.io/locker-run-neon-preview/staging.html?cb=' + Date.now());
+const b = await puppeteer.connect({ browserURL: 'http://127.0.0.1:9222', defaultViewport: null, protocolTimeout: 60000 });
+const pg = await b.newPage();
+const errs = []; pg.on('pageerror', e => errs.push(String(e).slice(0, 200)));
+await pg.setCacheEnabled(false);
+await pg.goto(URL, { waitUntil: 'load', timeout: 45000 });
+await new Promise(r => setTimeout(r, 3000));
+const st = await pg.evaluate(() => ({ g: !!window.__g, start: !!window.__startLevel, bundle: [...document.scripts].map(s => s.src).filter(s => /main-/.test(s)).join(',').split('/').pop() }));
+console.log(JSON.stringify({ st, errs: errs.slice(0, 3) }));
+await pg.close(); await b.disconnect();
