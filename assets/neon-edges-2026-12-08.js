@@ -203,6 +203,7 @@ function install() {
   const quad = new found.cls(material);
 
   const pass = {
+    setSize() {}, /* the composer calls setSize on every pass; without it composer.setSize threw, which breaks resize and rotation */
     enabled: true,
     needsSwap: true,
     material,
