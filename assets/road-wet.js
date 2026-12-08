@@ -36,7 +36,7 @@
     propLen: 15,
     propWide: 1.15,
     propRange: 95,       // metres: props further than this get no streak
-    peak: 0.50,          // alpha ceiling, under the bloom gate on purpose
+    peak: 0.62,          // alpha ceiling, under the bloom gate on purpose
     kerbColour: [0.16, 0.95, 1.00],
     fadeNear: 3.5,       // metres from the lens at which a streak is fully faded out
     fadeFull: 12.0,      // metres from the lens at which a streak is at full strength
