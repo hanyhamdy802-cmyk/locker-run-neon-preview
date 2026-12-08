@@ -736,3 +736,17 @@ RIPPLE: bands 0..1 -> 0.72..1.0 modulation, fade ^1.35 with a (1-v^6) tail so th
 Verified in /downloads/shots/coin-1-330.jpg: no barcode at the bottom corners.
 OPEN, in main's order: white strip under the bloom gate (not ff6a00 in main.js - it is in a shapes/decor module, hunt there),
 car neon outline + red tail lights + red column, rain streaks, pickup kinds (no medallion/gift/key exists), the 1,442 m hole.
+
+## 12:20 - NEXT RUN STARTS HERE (main's priority order)
+
+1. FAR ROAD GOES TEAL WITH DISTANCE (main 12:20, seen in /downloads/shots/cn-1-180.jpg). Black near the player, pale teal grey
+   from mid frame to the horizon. Not the dashes - their glow is local. Candidates in this order: scene.fog (colour and near/far
+   in CC), hemi/ambient light landing on roadMat (MeshStandardMaterial with roughness .98, colour ROAD_TINT), the road texture's
+   own value, and whether the city module's haze pass sits over the deck. Test on the straight frame at s=330 where the distance
+   is longest, and judge by the asphalt between the lights staying black to the horizon.
+2. COIN = GOLD L MEDALLION (main 12:20). It reads as a flat orange ring and the row is a line of dim dots. coinFaceTex already
+   draws an L inside a ring on the caps - the face is not reading at distance and the size is small. Medallion face, gold, glow,
+   sized to read at 30 m.
+3. Cars: neon outline, red tail lights, red column under them. 4. The white strip above the bloom gate (not in main.js - hunt the
+   shapes/decor module). 5. Rain streaks. 6. Pickup kinds + the 1,442 m hole.
+City branch lands separately: do not touch the city.
