@@ -668,3 +668,23 @@ the alpha again until the mesh is proven to exist. LIVE IS UNTOUCHED: index.html
 - vite.config.mjs appends a <script> tag for every file in public/assets/, right after the game module, index.html only.
   Verified in a build: tag present after the module tag, preview.html untouched.
 - public/assets/neon-edges-2026-12-08.js added to the tree; sha256 matches the published copy, so a rebuild keeps the city.
+
+## 12:07 - WET SMEAR ROOT CAUSE FOUND AND FIXED (staging main-B5wpgXfg.js)
+
+bake() (src/main.js ~477) pulls every static mesh out of the chunk group and merges it per material into a pooled
+geometry that carries ONLY position/normal/uv. The wet-road smear's colour lives in a 4-component vertex colour
+attribute, so baking dropped it and the merged wetMat mesh drew with no colour attribute - i.e. black, i.e. invisible.
+That is why every wet reflection on the road has been missing, not just the alpha being low.
+Fix: bake() now skips meshes whose material has vertexColors (they stay in the chunk group as one extra draw call each).
+Proof: counter showed the mesh was added 31 times while the scene held zero meshes with a 4-component colour attribute;
+after the fix the frames change (L1 s=250 bottom-left mean RGB 5.7/6.4/9.8 -> 3.3/40.5/48.4).
+CURRENT STATE: too strong. The smear now reads as a flat teal floor across the whole road and undoes the matte black
+(owner rejected exactly that at 01:58). Next run: drop the peak from .16 to ~.05-.07 and tighten the falloff exponent
+(~1.8) so it is a wet edge with a black centre, then re-frame s=250 and s=330 and compare crops.
+
+## 12:07 - CAMERA LEVER (numbers for Main's suggestion)
+
+412x915 at vertical FOV 70.8 gives a horizontal FOV of 35.5 deg. At the player's own distance the road half-width 5.4 m
+needs a depth of 5.4/tan(17.8) = 16.8 m to fit in frame; the camera sits 5.2 m back. So both kerbs at his feet cannot be
+in frame without a follow distance near 17 m or a horizontal FOV near 92 deg (vertical 135 deg at this aspect). Neither is
+acceptable: both flatten the speed read. The surface has to carry the read, not the framing.

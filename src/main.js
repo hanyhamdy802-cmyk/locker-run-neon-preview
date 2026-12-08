@@ -474,7 +474,8 @@ function bakeGeo(mat, need) { // pooled merged geometry with grow-only capacity 
   return g; }
 function bake(grp, pg) { // static batching: all static meshes of a chunk merged per material (hundreds of draw calls -> a handful), written into pooled buffers, no intermediate geometry
   const buckets = new Map(); grp.updateMatrixWorld(true); const out = [];
-  for (const m of [...grp.children]) { if (!m.isMesh) continue; grp.remove(m); m.updateMatrix(); let arr = buckets.get(m.material); if (!arr) buckets.set(m.material, arr = []); arr.push(m); }
+  /* 2026-12-08: a mesh whose colour lives in per-vertex colour (the wet-road smears) is NOT baked. bakeGeo only carries position/normal/uv, so baking it silently dropped the colour attribute and the mesh drew black - which is why every wet reflection on the road has been invisible. Those meshes stay in the chunk group as their own draw call (one per chunk). */
+  for (const m of [...grp.children]) { if (!m.isMesh || (m.material && m.material.vertexColors)) continue; grp.remove(m); m.updateMatrix(); let arr = buckets.get(m.material); if (!arr) buckets.set(m.material, arr = []); arr.push(m); }
   for (const [mat, ms] of buckets) { let need = 0; for (const m of ms) need += m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count;
     const g = bakeGeo(mat, need), P = g.attributes.position.array, N = g.attributes.normal.array, U = g.attributes.uv.array; let o = 0, x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
     for (const m of ms) { const geo = m.geometry, pa = geo.attributes.position, na = geo.attributes.normal, ua = geo.attributes.uv, ix = geo.index, cnt = ix ? ix.count : pa.count; _nm.getNormalMatrix(m.matrix);
@@ -758,7 +759,7 @@ function buildChunk(ci) { const pg = [];
         for (let r = 0; r < ROWS - 1; r++) { const A = base + r * 2; ri.push(A, A + 1, A + 2, A + 1, A + 3, A + 2); } } }
     if (ri.length) { const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3));
       rg.setAttribute('color', new THREE.Float32BufferAttribute(rc, 4)); rg.setIndex(ri);
-      const rm2 = new THREE.Mesh(rg, wetMat); rm2.frustumCulled = false; rm2.renderOrder = 2; grp.add(rm2); } }
+      const rm2 = new THREE.Mesh(rg, wetMat); rm2.frustumCulled = false; rm2.renderOrder = 2; grp.add(rm2); if (typeof window !== 'undefined') window.__wetAdded = (window.__wetAdded || 0) + 1; } else if (typeof window !== 'undefined') window.__wetEmpty = (window.__wetEmpty || 0) + 1; }
   // lattice girders under the deck (cross-bracing)
   for (let j = 0; j < CHUNK; j += 4) { const f = pts[i0 + j]; const g2 = new THREE.BoxGeometry(HALF * 2, 3.2, 7.6); const uv = g2.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * HALF * 2 / 3, uv.getY(k) * 1.1);
     const gm = new THREE.Mesh(g2, latticeMat); gm.position.copy(f.p).addScaledVector(f.U, -2.3).addScaledVector(f.F, 3.8); orient(gm, f); grp.add(gm); }
