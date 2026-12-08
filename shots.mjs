@@ -1,18 +1,19 @@
 import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'fs';import path from 'path';
-const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0];const p=path.join('dist',u==='/'?'index.html':u);try{const d=fs.readFileSync(p);r.setHeader('content-type',p.endsWith('.js')?'text/javascript':p.endsWith('.glb')?'model/gltf-binary':'text/html');r.end(d)}catch{r.statusCode=404;r.end()}}).listen(4241);
-const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage'],headless:true});
-const errs=[];
-async function shot(name, fn){ const pg=await b.newPage(); await pg.setViewport({width:390,height:844,deviceScaleFactor:1});
-  pg.on('pageerror',e=>errs.push(name+':'+e.message));
-  await pg.goto('http://localhost:4241/?test=1',{waitUntil:'load'});
-  await pg.waitForFunction(()=>window.__g,{timeout:60000}); await pg.waitForFunction(()=>window.__rider||window.__avatar,{timeout:60000});
-  const r=await pg.evaluate(fn);
-  const cdp=await pg.createCDPSession(); const {data}=await cdp.send('Page.captureScreenshot',{format:'png',fromSurface:false});
-  fs.writeFileSync('/downloads/'+name+'.png',Buffer.from(data,'base64'));
-  await pg.close(); return r; }
-const r1=await shot('v6-start',()=>{ return {phase:'start'} });
-const r2=await shot('v6-mid',()=>{const g=window.__g,S=g.S;g.startRun(777,2);S.invul=999;S.pu.shield=0;S.boostT=0;for(let i=0;i<120;i++)g.step(1/60);
-  return {s:Math.round(S.s),speed:+S.speed.toFixed(1),lines:document.getElementById('slines').style.opacity,posts:window.__groundStats?window.__groundStats.length:0}});
-const r3=await shot('v6-jump',()=>{const g=window.__g,S=g.S;g.startRun(777,2);S.invul=999;S.pu.shield=0;S.boostT=0;for(let i=0;i<100;i++)g.step(1/60);
-  g.act.jump();for(let i=0;i<18;i++)g.step(1/60);return {y:+S.y.toFixed(2),speed:+S.speed.toFixed(1)}});
-console.log(JSON.stringify({r1,r2,r3,errs}));await b.close();srv.close();process.exit(0);
+const PORT=6500+Math.floor(Math.random()*90), ROOT=path.resolve('dist');
+const M={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.glb':'model/gltf-binary'};
+const srv=http.createServer((q,r)=>{let p=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]));if(p.endsWith('/'))p+='index.html';if(!fs.existsSync(p)||fs.statSync(p).isDirectory()){r.writeHead(404);return r.end('x');}r.writeHead(200,{'Content-Type':M[path.extname(p)]||'application/octet-stream'});fs.createReadStream(p).pipe(r);}).listen(PORT);
+const T0=Date.now(),log=m=>console.log(((Date.now()-T0)/1000).toFixed(1)+'s '+m);
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+const pg=await b.newPage(); await pg.setViewport({width:412,height:915,deviceScaleFactor:1,hasTouch:true,isMobile:true});
+await pg.goto('http://localhost:'+PORT+'/',{waitUntil:'load'});
+await pg.waitForFunction(()=>window.__g&&window.__avatar&&window.__avatar.ready,{timeout:150000}); log('ready');
+for(const [lv,d,out] of [[1,41,'/downloads/shots/L1-41-new.jpg'],[5,8069,'/downloads/shots/L5-69-new-full.jpg']]){
+  await pg.evaluate((lv,d)=>{ window.__startLevel(lv); window.__g.advance(Math.max(0,d-25)); },lv,d);
+  await new Promise(r=>setTimeout(r,2600));
+  const info=await pg.evaluate(()=>{ const S=window.__g.S,c=window.__g.renderer.domElement;
+    window.__silhouetteMask(); window.__composer.render();
+    return {durl:c.toDataURL('image/jpeg',0.9), s:+S.s.toFixed(1), spd:+S.speed.toFixed(1), rate:+(window.__runRate||0).toFixed(2), w:c.width, h:c.height}; });
+  fs.writeFileSync(out, Buffer.from(info.durl.split(',')[1],'base64'));
+  log('wrote '+out+' '+JSON.stringify({s:info.s,spd:info.spd,rate:info.rate,w:info.w,h:info.h}));
+}
+await b.close(); srv.close(); process.exit(0);

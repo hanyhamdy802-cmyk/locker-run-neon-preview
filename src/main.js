@@ -345,7 +345,7 @@ function pickSegment() {
   if (g.pT) { if (g.pos.y > 120) g.pT = -Math.abs(g.pT); else if (g.pos.y < -20) g.pT = Math.abs(g.pT); }
   g.intense = ['esse', 'ramp', 'sweeper', 'spiral'].includes(g.kind); g.prevKind = g.kind;
 }
-let grid = new Map(), rejects = 0, rejectFails = 0, failCases = [], lastLoop = null, joints = []; const CELL = 8, MINSEP = 8, CLR = 8, OBS_H = 2.2, VCLR = CLR + OBS_H, SEED_STRIDE = 1000003, MAX_RETRY = 8; /* clearance 8 m (locked) plus obstacle envelope: tallest obstacle 1.8 m (wall) / bar 2.2 m, movers sweep sideways inside the road footprint (< 6 m from the centreline), so the guard keeps 8 m clear of the OBSTACLE TOP = 10.2 m between road centrelines */ let strictGuard = false, lateFallbacks = 0, lastBarS = null; const barLastOfChunk = new Map();
+let grid = new Map(), rejects = 0, rejectFails = 0, failCases = [], lastLoop = null, joints = []; const CELL = 8, MINSEP = 8, CLR = 8, OBS_H = 2.2, VCLR = CLR + OBS_H, SEED_STRIDE = 1000003, MAX_RETRY = 8; /* clearance 8 m (locked) plus obstacle envelope: tallest obstacle 1.8 m (wall) / bar 2.2 m, movers sweep sideways inside the road footprint (< 6 m from the centreline), so the guard keeps 8 m clear of the OBSTACLE TOP = 10.2 m between road centrelines */ let strictGuard = false, lateFallbacks = 0, lastBarS = null; const barLastOfChunk = new Map(); const barLog = []; /* diagnostic for the L3 41 m pair: every bar the pass sees, with its chunk and verdict */
 const BANK_MAX = 10.9 * Math.PI / 180;
 const gkey = (x, y, z) => x + ',' + y + ',' + z;
 function gridAdd(p, i) { const k = gkey(Math.floor(p.x / CELL), Math.floor(p.y / CELL), Math.floor(p.z / CELL)); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(i); }
@@ -1093,6 +1093,13 @@ const coinLine = (ls0, s1, cnt, gap, ymod) => { const ls = Math.max(-1, Math.min
         if (e.m.parent) e.m.parent.remove(e.m); if (e.m.userData.pool) { for (const ch of [...e.m.children]) e.m.remove(ch); putObs(e.m); } const k = ents.indexOf(e); if (k >= 0) ents.splice(k, 1); continue; }
       prevS = e.s; }
     prevChunkKeptS = prevS; }
+  /* 03:40 (main 03:13, the 499 vs 743 m inconsistency): the damage code is already one path - `crash()` for a lethal
+     entity, otherwise one heart and 1.15 s of invulnerability, and the run ends at three hearts. So the inconsistency was
+     never the damage model: the bar at 499 m still carried lethal=1 from an earlier conversion pass, and a lethal hit
+     ends the run outright while costing no heart. A bar, pit, electric field or mover is never the player's red colour,
+     so none of them may be lethal; only the red car twin is. Cleared here, after every conversion pass, so a future
+     conversion cannot reintroduce it. Blocks and walls are left alone: a red car legitimately becomes one of those. */
+  for (const e of ents) if (e.lethal && (e.type === 'bar' || e.type === 'pit' || e.type === 'elec' || e.type === 'mover')) { e.lethal = false; gateStats.lethalCleared = (gateStats.lethalCleared || 0) + 1; }
   /* 03:30: moved here, after the final spacing gate and the L1 lead-in, because both place obstacles AFTER the
      point this pass used to run at - which is why L3 still measured 41 m against a 47.4 m rule. BAR SPACING RULE, per level, derived from that level's own top speed.
      A bar is answered by a slide (0.7 s) that cannot restart for 0.1 s, so one cycle is 0.8 s = 49.6 m at L5's 62 m/s.
@@ -1106,13 +1113,19 @@ const coinLine = (ls0, s1, cnt, gap, ymod) => { const ls = Math.max(-1, Math.min
     const cycle = GameConfig.slideDuration + GameConfig.slideCooldown, barGap = cycle * SPD[L][1] * 1.15;
     lastBarS = ci > 0 && barLastOfChunk.has(ci - 1) ? barLastOfChunk.get(ci - 1) : null; /* per chunk index, not a running global: a chunk is rebuilt many times as the run advances, and a running global compared a bar with itself on every rebuild and dropped it */
     const bars = ents.filter(e => e.type === 'bar').sort((a, b) => a.s - b.s);
+    /* 03:37: chunks are NOT built in order, so a chunk built before its predecessor had no previous-bar value and kept a
+       bar 41 m from one that was placed later (measured: 4722 and 4763 on L3). Every other chunk's last bar is therefore
+       checked too, in both directions; the cost is dropping the current chunk's bar, never moving one. */
+    const otherLast = [...barLastOfChunk].filter(([k]) => k !== ci).map(([, v]) => v).filter(v => v != null);
     for (const e of bars) {
-      if (lastBarS != null && e.s - lastBarS < barGap) { if (e.m && e.m.parent) e.m.parent.remove(e.m); e.dead = 1; gateStats.barGapDrop = (gateStats.barGapDrop || 0) + 1; continue; }
+      const nearOther = otherLast.some(o => Math.abs(o - e.s) < barGap);
+      if (nearOther || (lastBarS != null && e.s - lastBarS < barGap)) { if (e.m && e.m.parent) e.m.parent.remove(e.m); e.dead = 1; gateStats.barGapDrop = (gateStats.barGapDrop || 0) + 1; if (barLog.length < 4000) barLog.push({ ci, s: +e.s.toFixed(1), verdict: 'drop', prev: lastBarS }); continue; }
+      if (barLog.length < 4000) barLog.push({ ci, s: +e.s.toFixed(1), verdict: 'keep', prev: lastBarS });
       lastBarS = e.s;
     }
     for (let k = ents.length - 1; k >= 0; k--) if (ents[k].dead) ents.splice(k, 1);
     barLastOfChunk.set(ci, lastBarS);
-    window.__barGap = barGap;
+    window.__barGap = barGap; window.__barLog = barLog;
   }
   /* grounding: every obstacle is dropped onto the road by a downward raycast, then a contact disc is drawn at the exact
      contact point the ray returned (not at a fixed offset), so nothing can read as floating. One merged mesh per chunk,

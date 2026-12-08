@@ -344,3 +344,22 @@ in different chunks and the boundary tracking is not seeing them. Next step is t
 
 Also still open and untouched: the damage model inconsistency (499 m ends the run with no heart deducted, 743 m costs
 one heart), L5 972 m, resume, the pool toggle frame, and the animation frame proof.
+
+## 03:38 - the L3 41 m pair: cause found, fix NOT landed
+
+Diagnostic (bars3.mjs, prints every bar the pass sees with its chunk index and verdict):
+- The 3242 / 3261 pair is handled correctly: chunk 75 keeps 3242, chunk 81 drops 3261.
+- The pair that still fails is 4722 / 4763 (41 m against a 47.38 m rule). It does not appear in the pass's log at all,
+  which means at least one of those two bars is placed AFTER the pass runs.
+The pass is still not at the end of chunk assembly. My insertion anchored on `prevChunkKeptS = prevS; }`, and that
+string occurs earlier in the function than the L1 lead-in and the grounding pass, so the block sits at ~1097 while the
+lead-in is at ~1103 - i.e. before the very pass that was supposed to be the last word. Adding a two-directional check
+against every other chunk's last bar changed nothing, exactly as that cause predicts.
+
+The correct fix, and it should not be another anchor hunt: run the spacing pass once per frame over the live
+`entities` array at the end of `ensureTrack`, not inside the chunk builder. It is idempotent if it only ever drops
+(dropping is permanent for that chunk build), and it cannot be bypassed by any placement pass, present or future.
+
+Also in the tree from this attempt: `barLog` (diagnostic, capped at 4000 rows, exposed as `window.__barLog`) and a
+`nearOther` check against every other chunk's last bar. Both are harmless - they can only drop bars - but neither is
+proven to fix L3, so do not describe them as a fix.
