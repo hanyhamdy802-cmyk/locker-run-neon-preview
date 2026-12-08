@@ -952,3 +952,4 @@ OWED NEXT RUN: the pair census re-measure (34 identified pairs, count lethal 0 /
 - Level frame means (level starts): L1 67.6, L2 17.0, L3 11.1, L4 14.2, L5 38.3. L2 is in the dark band with L3/L4 by design, not a dip.
 - Still owed: L6 coverage, customer/admin pass, the 15-20 s clip with a pair in it (CDP Page.startScreencast at 412x915, real chase camera with HUD).
 - Staging bundle main-C2_pDe4r.js.
+- 14:32 CONFIRMED on the live page: staging serves ./assets/main-C2_pDe4r.js, build tag 12081230-o8. Over 10,002 m of play: 235 obstacles, 0 with a ConeGeometry child, 0 with the 0.90 x 0.70 stub body. The review's 11 cones were counted on main-DjG2WPSu.js / build 12081226-2j, which was the deploy before the stub deletion: my first build after deleting the block failed (PARSE_ERROR, stray brace) and that deploy pushed the previous dist. Always check `✓ built in` in the build output and the bundle hash changing before pushing.
