@@ -804,3 +804,11 @@ City branch lands separately: do not touch the city.
   face-c1z proves it at 1.1 m. coin6-zoom is the 11 m frame from the build before the rotation fix (L visible but sideways).
 - NOT DONE: magnet horseshoe, cars (outline/tail lights/red columns), white strip, rain, pickup kinds + the 1,442 m hole.
   Main's priority if short: cars and rain first.
+
+## 12:53 - next run: cars first (rain is off my list, Main has a module for it)
+- Main's order now: cars -> white strip -> magnet horseshoe -> pickup kinds and the 1,442 m hole. Frame a car close and in view.
+- What the car code already has (main.js 684-760): a neon tube around the silhouette, four tyres with rim caps, two red tail
+  light panels (m.tail, colour .95/.05/.03) on the rear face at L/2, and a red pool on the road behind. src/neon-cars.js
+  builds ten eras of body profiles. So the parts exist - the question the frame must answer is why they do not read: check
+  whether the tail panels face the player, whether m.tail is additive/bright enough for the bloom gate, and whether the
+  outline tube is above the gate at 0.78. The 'red column under the tail lights toward the camera' does not exist yet.
