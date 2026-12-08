@@ -68,7 +68,9 @@ The visible rim in play comes from the outline pass (mask + composite), not from
    rebuild does not reproduce the same pickup at the same distance). Place one of each kind at exactly 600 m with
    `window.__makePU(kind)` and project its own bounding sphere. Report radius in CSS px at dpr 2, plus a pixel
    count of the pickup's own colour. A crop of road and traffic is not a measurement.
-9. **Frame-level black-and-neon pass** (runs ALONGSIDE 1-2, same materials): sky black, no stars, no light beams;
+9. **Frame-level black-and-neon pass** - main 02:44 REORDERED THIS: it comes AFTER 1-6, not alongside. Reason in his
+   words: the owner is playing tonight, so a dead player, a sliding run and an unreadable road outrank a sky he has
+   already been told about. (Earlier instruction had it alongside; the later one wins.): sky black, no stars, no light beams;
    road matte black; sidewalk matte black; lamps and their halos below the player in brightness; the edge lines
    get a graduated bloom, brightest at the line, dying into the black, held along the whole visible length.
    Buildings' own traced neon is another agent's job, integrated here when approved.
